@@ -1,0 +1,8 @@
+av==18.1.1  # faster-whisper 1.2.1 uses av.open(metadata_errors=...)
+faster-whisper==1.2.1
+kokoro-onnx==0.7.0
+mss==10.1.0
+numpy==2.4.6
+opencv-python-headless==4.13.0.90
+Pillow==12.2.0
+sounddevice==0.5.3

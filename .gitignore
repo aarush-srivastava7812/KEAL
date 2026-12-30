@@ -1,0 +1,22 @@
+# Local environments, models, credentials and test-session data
+.venv/
+.setup-cache/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.log
+*.local.json
+*.onnx
+*.gguf
+*.safetensors
+recordings/
+captures/
+traces/
+*.wav
+*.pcm
+*.mp4
+node_modules/
+dist/
+build/
