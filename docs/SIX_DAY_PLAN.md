@@ -6,6 +6,19 @@ Days 1–5 deliver the backend through PowerShell. Day 6 delivers the desktop in
 
 ## How to use this plan
 
+The schedule starts on **31 December 2026**, using the laptop's local time in India (UTC+05:30). The six dates are consecutive calendar days. Day 1 is pending until its deliverables are completed and the owner records the manual decision.
+
+| Local date | Scheduled milestone |
+|---|---|
+| Thursday, 31 December 2026 | Day 1 · Shared trace and replay |
+| Friday, 1 January 2027 | Day 2 · Conversation and search |
+| Saturday, 2 January 2027 | Day 3 · Vision and consent |
+| Sunday, 3 January 2027 | Day 4 · Listening and languages |
+| Monday, 4 January 2027 | Day 5 · Backend release candidate |
+| Tuesday, 5 January 2027 | Day 6 · Windows release candidate |
+
+For each prompt in this project conversation, check the current local date and the acceptance record before selecting work. Report the scheduled day and any earlier unfinished or failed prerequisites when relevant. Dates are targets, not automatic acceptance or permission to skip work. If the calendar moves ahead while a milestone is open, keep its unfinished work visible and continue according to the user's current request.
+
 Start with one prompt per day. Each prompt covers every numbered deliverable for that day. To split work across messages, name a single ID such as **D2.2**. Keep the same day's remaining items open. Ask for the daily handoff only after all items are implemented and checked.
 
 > Implement Day 1 of the KEAL six-day plan. Read the latest acceptance record. Complete all Day 1 deliverables, run the automated and integration checks, fix failures, and give me the tested commit, launch command, evidence and Day 1 manual test card. Keep later milestones open.

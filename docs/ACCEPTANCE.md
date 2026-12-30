@@ -4,12 +4,12 @@ Use this page after the developer delivers the complete candidate for the day. E
 
 | Day | Candidate commit | Developer evidence | Owner result | First failing case or note |
 |---|---|---|---|---|
-| 1 · Shared trace | — | Pending | Pending | — |
-| 2 · Search and context | — | Pending | Pending | — |
-| 3 · Vision and consent | — | Pending | Pending | — |
-| 4 · Natural listening | — | Pending | Pending | — |
-| 5 · Integrated backend | — | Pending | Pending | — |
-| 6 · Windows release | — | Pending | Pending | — |
+| 1 · Shared trace · 31 Dec 2026 | — | Pending | Pending | — |
+| 2 · Search and context · 1 Jan 2027 | — | Pending | Pending | — |
+| 3 · Vision and consent · 2 Jan 2027 | — | Pending | Pending | — |
+| 4 · Natural listening · 3 Jan 2027 | — | Pending | Pending | — |
+| 5 · Integrated backend · 4 Jan 2027 | — | Pending | Pending | — |
+| 6 · Windows release · 5 Jan 2027 | — | Pending | Pending | — |
 
 **How to decide.** Mark a day **Pass** only when every required case works on the delivered version. Use **Fail** with the first broken case and what happened. Use **Blocked** for a missing dependency or inaccessible device. A pending or blocked result stays open. For failures, share the case number, observed behavior and a sanitized trace excerpt. Keep personal transcripts, keys, photos and desktop captures out of Git.
 
