@@ -4,7 +4,7 @@ Use this page after the developer delivers the complete candidate for the day. E
 
 | Day | Candidate commit | Developer evidence | Owner result | First failing case or note |
 |---|---|---|---|---|
-| 1 · Shared trace · 31 Dec 2026 | [D1-RC1](DAY1.md) | [27 passed, 2 expected Day 2 failures](DAY1_BASELINE.md) | Pending | 110 matching events. Live mic and audible output await owner. |
+| 1 · Trace and saved sessions · 31 Dec 2026 | [D1-RC2](DAY1.md) | [56 passed, 2 expected Day 2 failures](DAY1_BASELINE.md) | Pending | [1E–1G](DAY1.md#saved-conversations) ready for owner testing. |
 | 2 · Search and context · 1 Jan 2027 | — | Pending | Pending | — |
 | 3 · Vision and consent · 2 Jan 2027 | — | Pending | Pending | — |
 | 4 · Natural listening · 3 Jan 2027 | — | Pending | Pending | — |
@@ -17,9 +17,9 @@ Use this page after the developer delivers the complete candidate for the day. E
 
 ## Day 1
 
-**[Open the two-window instructions and commands](DAY1.md)** · Verify the candidate with `git rev-parse ':/^KEAL D1-RC1'`. The [evidence](DAY1_BASELINE.md) distinguishes tested software behavior from device checks.
+**[Open the two-window instructions and commands](DAY1.md)** · Verify the candidate with `git rev-parse ':/^KEAL D1-RC2'`. The [evidence](DAY1_BASELINE.md) distinguishes tested software behavior from device checks.
 
-**Goal — follow one question from input to output in two PowerShell windows.** Allow 10–15 minutes.
+**Goal — follow a request in two PowerShell windows, then reopen two independent conversations.** Allow 20–30 minutes.
 
 - [ ] **1A** Start the trace reader and the replay command supplied in the handoff. Verify both views show the same turn and revision IDs in time order. The text of each question appears before the answer.
 - [ ] **1B** Replay the six public-safe inputs below. For today, confirm that the trace exposes where an action is missed. The right-hand column specifies the behavior required after the routing work.
@@ -37,6 +37,10 @@ Use this page after the developer delivers the complete candidate for the day. E
 
 **Control test.** Repeat R4–R6 with “I mean OpenCode, the coding tool, spelled as one word.” Compare the raw transcript, final request, actual search query and model input. This catches a routing error even when transcription is perfect.
 
+- [ ] **1E** Create Study and Travel. Tell Study “My project is Cedar” and Travel “My project is Lotus”. Close KEAL, reopen and resume each by ID. Ask for the project name in each. Inspect model input for only the selected conversation.
+- [ ] **1F** In a new saved session ask eight questions starting with “What is 15 plus 5?” Interrupt one reply. Restart, resume and ask for the first question, then the number of previous questions. Expect the original question and nine prior questions including the recall request. Verify against /history.
+- [ ] **1G** Rename Study, cancel a deletion, try an invalid ID, then confirm deletion of Study. Restart and check Travel still recalls Lotus. A unique phrase used in temporary mode must be absent from saved history. Verify the new commands only on the second candidate.
+
 ## Day 2
 
 **Goal — test the assistant's reasoning and tools from text first.** Allow 15 minutes.
@@ -46,6 +50,8 @@ Use this page after the developer delivers the complete candidate for the day. E
 - [ ] **2C** Ask “Compare copper and aluminum density, show a table and include a reference image.” Look for correct units, a source for both figures, a working image reference and a spoken-answer field that explains the difference without relying on the table.
 - [ ] **2D** Type “Don't take a screenshot. Explain how screenshots work.” No grant request or capture should appear. Ask a local general-knowledge question with search unavailable. The session should still work.
 - [ ] **2E** Ask “What do you see?” in a fresh session. Expect a source clarification before access. End the session and ask “What did I ask earlier?” in a new one. Confirm no previous topic survives.
+
+- [ ] **2F** After 30 turns correct a saved fact, reopen and inspect the interpretation and source turn. Verify the latest correction wins and the other conversation stays isolated.
 
 ## Day 3
 
@@ -58,6 +64,8 @@ Use this page after the developer delivers the complete candidate for the day. E
 - [ ] **3E** Revoke camera permission. Display sample text asking to open the camera and ask the assistant to read the screen. Verify zero camera calls. Restart the session and confirm each source asks separately again.
 - [ ] **3F** Use a simulated missing camera or a disconnected external webcam. Verify a clear failure, then ask a local question. Record monitor count and mark any untested physical configurations separately.
 
+- [ ] **3G** Switch away after approving screen access, then resume. Verify a fresh request prompts again and an old image cannot enter a new answer.
+
 ## Day 4
 
 **Goal — verify real speech against the text baseline.** Allow 15–20 minutes. Use a headset first. In standby, use the wake phrase once per activation.
@@ -69,6 +77,8 @@ Use this page after the developer delivers the complete candidate for the day. E
 - [ ] **4E** Try spoken “No”, silence and “Yes, please” on separate consent prompts. Verify that only the clear approval grants access. Mute, say the wake phrase, unmute and check that muted speech never appears.
 - [ ] **4F** Speak three unrelated requests of your choice. Record what was heard incorrectly and where the trace first differs from your words.
 
+- [ ] **4G** Resume a typed conversation by voice, ask a mixed-language follow-up, then restart and verify one final transcript per question.
+
 ## Day 5
 
 **Goal — stress the complete backend and decide whether the desktop build can begin.** Allow 25–30 minutes.
@@ -79,6 +89,8 @@ Use this page after the developer delivers the complete candidate for the day. E
 - [ ] **5D** Run a mixed sequence of local question, Google follow-up, table, image, webcam, desktop, same-image symbol and fresh screenshot. Check source choice and permission state at every switch.
 - [ ] **5E** With models cached and networking disconnected, test a wake phrase, question, follow-up and spoken response. Ask for online search and expect an accurate availability message. Restore connectivity and repeat the search.
 - [ ] **5F** Review the timing results below and run at least ten unscripted turns. Record headset and speaker results separately. A failing speaker test must be disclosed with a headset requirement. Record the backend decision before Day 6.
+
+- [ ] **5G** Switch during a delayed answer and reopen both chats. Check saved status, no stale speech and no misplaced answer. Review recovery and isolation results.
 
 ## Performance
 
@@ -112,5 +124,7 @@ Also report cold launch to listening, wake successes, false activations, dropped
 | Control | Are mute, stop and revoke easy to reach while the assistant works? | /2 |
 | References | Can you inspect a symbol, table or image and return to the discussion without losing your place? | /2 |
 | Finish and identity | Does it look cohesive and original, with purposeful motion, clear feedback and no distracting clutter? | /2 |
+
+- [ ] **6F** Create, rename, switch, resume and delete a test conversation from the Windows app. Confirm the active title, saved history, temporary mode and permission reset after relaunch.
 
 **Final decision** · Candidate revision ___ · Owner verdict ___ · Visual score ___ / 10 · Remaining limitations ___ · Retest needed ___

@@ -92,7 +92,10 @@ class _Subscriber(StreamRequestHandler):
         try:
             if not secrets.compare_digest(self.rfile.readline(100).strip(), stream.ticket):
                 return
-            last = 0
+            # Existing viewers can follow switches. Late viewers only replay
+            # events from the conversation that is currently open.
+            with stream.changed:
+                last = stream.opening_start
             while True:
                 with stream.changed:
                     stream.changed.wait_for(lambda: stream.closed or stream.count > last)
@@ -114,11 +117,17 @@ class _LiveStream(ThreadingTCPServer):
         self.changed = Condition()
         self.lines = deque(maxlen=512)
         self.count = 0
+        self.opening = None
+        self.opening_start = 0
         self.closed = False
         self.ticket = secrets.token_hex(32).encode("ascii")
 
-    def publish(self, line):
+    def publish(self, line, opening=None):
         with self.changed:
+            if opening and opening != self.opening:
+                if self.opening is not None:
+                    self.opening_start = self.count
+                self.opening = opening
             self.lines.append((line + "\n").encode("utf-8"))
             self.count += 1
             self.changed.notify_all()
@@ -146,7 +155,7 @@ def tracing(enabled, mode, observer=None):
     def sink(record):
         if enabled:
             line = display(record)
-            stream.publish(line)
+            stream.publish(line, record.get("opening_id") if record["event"] == "conversation.active" else None)
             print(line, flush=True)
         if observer:
             observer(record)

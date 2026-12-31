@@ -142,6 +142,29 @@ class SharedTraceTests(unittest.TestCase):
         self.assertNotIn("payload", safe_text("https://user:payload@host.com"))
         self.assertNotIn("secret456", safe_text("my API key is secret456"))
 
+    def test_late_reader_cannot_replay_another_conversation(self):
+        seen = []
+        attached = Event()
+
+        def read(line):
+            seen.append(line)
+            attached.set()
+
+        with tempfile.TemporaryDirectory() as root, patch.object(tempfile, "tempdir", root), \
+                ThreadPoolExecutor(max_workers=1) as worker, redirect_stdout(io.StringIO()):
+            with tracing(True, "text") as trace:
+                trace.emit("conversation.active", opening_id="first")
+                trace.emit("model.input", text="Cedar")
+                trace.emit("conversation.active", opening_id="second")
+                trace.emit("model.input", text="Lotus")
+                reader = worker.submit(watch, 5, read)
+                self.assertTrue(attached.wait(3))
+            reader.result(timeout=5)
+        self.assertNotIn("Cedar", str(seen))
+        self.assertIn("second", seen[0])
+        self.assertIn("Lotus", str(seen))
+        self.assertIn("session.stop", seen[-1])
+
     def test_ticket_required_and_only_loopback(self):
         stream = _LiveStream()
         with stream.serve():

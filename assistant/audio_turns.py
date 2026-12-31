@@ -5,10 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import copy
 import io
 from queue import Empty, Full, Queue
+import re
 from threading import Event
 import wave
 
 from diagnostics import quiet, safe_text
+from memory import MemoryFailure
 from setup_check import load_transcriber, make_speech, pcm_wave, transcribe
 
 
@@ -157,7 +159,7 @@ class Preview:
 
 
 class VoiceTurns:
-    """Only a completed, still-current draft can change history or start playback."""
+    """Save final requests immediately. Only the current draft may publish a reply."""
     def __init__(self, session, trace, recognize_audio, synthesize, play, notify=quiet):
         self.session, self.trace = session, trace
         self.recognize = recognize_audio
@@ -168,24 +170,33 @@ class VoiceTurns:
 
     def cancel(self, reason):
         if self.job:
-            future, cancelled, emit = self.job
+            future, cancelled, emit, draft = self.job
             self.job = None
             cancelled.set()
             emit("turn.cancel", reason=reason)
             future.cancel()
-            future.add_done_callback(lambda f: emit("result.discarded", reason=reason,
-                                                    state="cancelled" if f.cancelled() else "finished"))
+
+            def discarded(done):
+                try:
+                    draft.interrupt()
+                except MemoryFailure as error:
+                    emit("memory.error", error=type(error).__name__)
+                    self.notify("KEAL", str(error))
+                emit("result.discarded", reason=reason,
+                     state="cancelled" if done.cancelled() else "finished")
+
+            future.add_done_callback(discarded)
         if self.playback:
             stream, emit = self.playback
-            if stream.active:
+            active = stream.active
+            if active:
                 stream.abort()
                 emit("playback.cancel", reason=reason)
-                if self.session.history and self.session.history[-1]["role"] == "assistant":
-                    self.session.history[-1] = {"role": "assistant", "content": "My spoken reply was interrupted."}
             else:
                 emit("playback.end")
             stream.close()
             self.playback = None
+            self.session.playback_finished("interrupted" if active else "completed")
 
     def begin(self):
         if self.job:
@@ -198,17 +209,20 @@ class VoiceTurns:
 
     def commit(self, data, emit):
         draft = copy(self.session)
-        draft.history = self.session.history.copy()
         draft.grants = self.session.grants.copy()
+        revision = self.revision
         cancelled = Event()
 
         def work():
             question = self.recognize(data, emit)
-            emit("transcript.final", text=question, source="speech")
+            emit("transcript.final", text=question, source="speech", **draft.identity)
             if not question or cancelled.is_set():
                 return None
             self.notify("You", question)
-            answer = draft.turn(question, emit=emit)
+            # A follow-up about an interrupted question is a new request. An explicit
+            # correction before playback replaces the previous revision in the count.
+            revise = revision > 1 and bool(re.match(r"^(actually|i meant|no[,\s]+i said)\b", question, re.I))
+            answer = draft.turn(question, emit=emit, voice=True, revise=revise)
             if cancelled.is_set():
                 return None
             emit("tts.start", voice="af_heart")
@@ -216,7 +230,7 @@ class VoiceTurns:
             emit("tts.ready", wav_bytes=len(audio))
             return draft, answer, audio
 
-        self.job = self.worker.submit(work), cancelled, emit
+        self.job = self.worker.submit(work), cancelled, emit, draft
 
     def poll(self):
         if self.playback and not self.playback[0].active:
@@ -224,25 +238,33 @@ class VoiceTurns:
             stream.close()
             emit("playback.end")
             self.playback = None
+            self.session.playback_finished("completed")
         if not self.job or not self.job[0].done():
             return
-        future, _, emit = self.job
+        future, _, emit, draft = self.job
         self.job = None
         try:
             result = future.result()
             if result:
                 self.session, answer, audio = result
+                self.session.voice_ready(answer)
                 self.notify("Assistant", answer)
                 stream = self.play(audio)
                 self.playback = stream, emit
                 emit("playback.start", timing="software")
         except Exception as exc:
+            if not isinstance(exc, MemoryFailure):
+                draft.interrupt(failed=True)
             emit("turn.error", error=type(exc).__name__)
-            self.notify("Assistant", f"Voice turn failed ({type(exc).__name__}). Please try again.")
+            message = str(exc) if isinstance(exc, MemoryFailure) else f"Voice turn failed ({type(exc).__name__}). Please try again."
+            self.notify("Assistant", message)
 
     def close(self):
-        self.cancel("session_stop")
-        self.worker.shutdown(wait=True, cancel_futures=True)
+        try:
+            self.cancel("session_stop")
+        finally:
+            self.worker.shutdown(wait=True, cancel_futures=True)
+            self.session.interrupt()
 
 
 def voice_session(session, trace):

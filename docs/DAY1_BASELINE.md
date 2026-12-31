@@ -1,6 +1,49 @@
-# KEAL D1-RC1 · Diagnostic evidence
+# KEAL D1-RC2 · Day 1 evidence
 
-**31 December 2026, India local time.** The four implementation checks are complete. Owner acceptance is pending. Use the [manual guide](DAY1.md) with the revision printed by `git rev-parse ':/^KEAL D1-RC1'`. The previous repository baseline is `22dc4a5`. No earlier day has an owner-approved build.
+**31 December 2026, India local time.** Developer checks cover all seven deliverables. Owner acceptance is pending. Use the [manual guide](DAY1.md) with the revision printed by `git rev-parse ':/^KEAL D1-RC2'`. The previous candidate was `7d0a4c6`. No earlier day has an owner-approved build.
+
+## D1-RC2 · Saved conversations
+
+**Result.** The suite ran 58 tests in 24.47 s. 56 passed and the same two expected Day 2 failures reproduced. Two shuffled runs with seeds 31122026 and 20270101 returned the same result in 23.96 s and 21.00 s. All 37 installed packages were compatible. No new dependency was needed. The full preflight and fixture-only replay both passed. The 1,200 ms synthetic pause still produced one current segment and two original segments. The Google key was absent. There were zero live searches.
+
+### D1.5 · Durable requests
+
+The original conversation lost the earliest exchange once a seventh pair completed. An error before the answer could leave no history of the question. The new SQLite journal saves the submitted request before inference in a short transaction. A second connection verified its pending state. A child process exited during an uncommitted update and deletion. On reopening, the request survived exactly once as interrupted with no partial answer. SQLite integrity and foreign keys passed.
+
+Tests also covered simultaneous creation of the same name, Unicode-equivalent names, an occupied database, unsupported schemas, invalid IDs, repeated submissions, stale writers, deletion during a pending request, repeated corrections and failed synthesis. A stale writer cannot overwrite a newer opening. A failed save before inference made zero model calls. Known credential and embedded media examples were absent from the test database. This is best-effort masking. Keep sensitive material out of saved chats.
+
+### D1.6 · Independent conversations
+
+The [local model check](../assistant/memory_probe.py) drove the usual typed CLI in three fresh processes per backend. Each run used an isolated temporary folder. The times include program and server startup, all prompts and shutdown in each process. They are single observations.
+
+| Qwen3-VL 2B backend | Create chats | Resume both, rename and delete one | Reopen survivor |
+|---|---:|---:|---:|
+| CPU | 9.22 s | 7.21 s | 6.59 s |
+| Vulkan | 13.89 s | 13.08 s | 18.13 s |
+
+Both backends returned Cedar in Study, Lotus in Travel, and Lotus after deleting Study. The model messages contained only the selected chat's facts. Fresh and temporary prompts had no prior context. The unique temporary phrase never returned. Only Travel and its turns remained in SQLite. A separate 100-turn test alternated between two chats on every request and checked every message sent to a controlled model. The final histories each contained 50 correctly ordered requests.
+
+Switching cleared the pending consent prompt, separate device grants and the in-memory image in a controlled capture test. A newly attached trace reader saw only the active opening. Readers already attached can follow the whole run. The preflight checked device formats. No personal microphone, camera, screen or audible playback was used for Part 2.
+
+### D1.7 · Exact recall
+
+An automated run of the [owner card](DAY1.md#saved-conversations) used the real Vulkan model over four launches. The test injected an interrupt at the first model token of request 4. After a restart, the first question was exactly “What is 15 plus 5?” and the count was nine, including the interrupted question and the first recall request. The count question itself became request 10. The subsequent previous-question lookup selected request 10. Invalid IDs left the active chat unchanged. Cancellation kept the renamed conversation, confirmation removed it and the two survivors remained isolated.
+
+Exact first, previous and count checks exercised empty histories and lengths 1, 5, 6, 7, 8 and 30. Repeated history requests store a compact receipt to prevent recursive transcript growth. A separate correction test recovered Maple after eight intervening ordinary requests and a restart. The model received turns 3, 6, 7, 8, 11 and 12 in order, with the corrected fact from turn 3. Ordinary chat selects up to six exchanges, including a directly matching older user fact when recognized. Broader retrieval, interpretation and summaries remain D2.5.
+
+In a generated-audio run through `--voice --resume`, Silero and Whisper Small recognized an arithmetic question, Qwen answered 20, and a spoken first-question lookup repeated the recognized text. Both replies reached Kokoro and a simulated playback sink. Only the arithmetic question invoked Qwen. A fresh typed process counted the two voice requests. The second saved conversation stayed empty. Controlled interruption tests kept the subject, suppressed a late answer and counted an explicit replacement once.
+
+Repeat from `assistant` in PowerShell. The memory check uses port 11442 by default. Choose a free alternative with `--port` if needed. Only the sanitized timing and failure summary is exported.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -v
+.\.venv\Scripts\python.exe day1.py memory --backend cpu --report
+.\.venv\Scripts\python.exe day1.py memory --backend vulkan --report
+```
+
+## Earlier D1-RC1 measurements
+
+The remaining sections document the original diagnostic candidate `7d0a4c6` and its earlier baseline `22dc4a5`. Device numbers and timing samples below are from that run.
 
 ## D1.1 · What ran on the laptop
 

@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from diagnostics import safe_text, tracing, watch
+from memory_probe import check_memory
 from preflight import benchmark, preflight
 from replay import replay
 from setup_check import ROOT
@@ -30,6 +31,7 @@ def main(argv=None):
         ("replay", "Fixture-only replay with injected faults, no devices, weights or services"),
         ("preflight", "Check local files, device formats, GPU, port and provider configuration"),
         ("audio", "Compare old/new endpointing on the same Kokoro + Whisper Small synthetic sample"),
+        ("memory", "Verify saved conversations with the local model in three fresh processes"),
         ("benchmark", "Run isolated real text and generated-image requests without capturing anything"),
     ):
         cmd = commands.add_parser(name, help=description)
@@ -46,6 +48,9 @@ def main(argv=None):
             cmd.add_argument("--pause-ms", type=_milliseconds, default=1200)
         if name == "benchmark":
             cmd.add_argument("--backend", choices=("cpu", "vulkan", "cuda"), default="cpu")
+        if name == "memory":
+            cmd.add_argument("--backend", choices=("cpu", "vulkan"), default="cpu")
+            cmd.add_argument("--port", type=int, default=11442)
     args = parser.parse_args(argv)
     if args.command == "watch":
         print("Waiting for a local --trace session. Press Ctrl+C to stop.", flush=True)
@@ -62,6 +67,8 @@ def main(argv=None):
             report["audio"] = compare_audio(trace, args.pause_ms)
     if args.command == "benchmark":
         report["benchmark"] = benchmark(args.backend)
+    if args.command == "memory":
+        report["memory"] = check_memory(args.backend, args.port)
 
     failures = [f"{name}: {problem}" for name, section in report.items() for problem in section["failures"]]
     summary = json.dumps(report, indent=2)

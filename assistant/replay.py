@@ -122,8 +122,11 @@ def _slow_answer(trace, delay_ms):
         turns.job[0].result(timeout=15)
         turns.poll()
         turns.poll()
-        if spoken != ["Current answer."] or turns.session.history[0]["content"] != second:
+        history = turns.session.history
+        if spoken != ["Current answer."] or history[-2]["content"] != second:
             raise AssertionError("Superseded answer escaped the turn guard.")
+        if history[0]["content"] != first or any(m["content"] == "Superseded answer." for m in history):
+            raise AssertionError("The correction lost its subject or kept an obsolete answer.")
     finally:
         release.set()
         turns.close()

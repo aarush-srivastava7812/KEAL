@@ -6,11 +6,11 @@ Days 1–5 deliver the backend through PowerShell. Day 6 delivers the desktop in
 
 ## How to use this plan
 
-The schedule starts on **31 December 2026**, using the laptop's local time in India (UTC+05:30). The six dates are consecutive calendar days. Day 1 development is complete. The [owner's manual decision](ACCEPTANCE.md#day-1) is pending.
+The schedule starts on **31 December 2026**, using the laptop's local time in India (UTC+05:30). The six dates are consecutive calendar days. Developer verification covers D1.1 through D1.7. The [owner's manual decision](ACCEPTANCE.md#day-1) is pending.
 
 | Local date | Scheduled milestone |
 |---|---|
-| Thursday, 31 December 2026 | Day 1 · Shared trace and replay |
+| Thursday, 31 December 2026 | Day 1 · Trace, replay and saved conversations |
 | Friday, 1 January 2027 | Day 2 · Conversation and search |
 | Saturday, 2 January 2027 | Day 3 · Vision and consent |
 | Sunday, 3 January 2027 | Day 4 · Listening and languages |
@@ -23,15 +23,15 @@ Start with one prompt per day. Each prompt covers every numbered deliverable for
 
 > Implement Day 1 of the KEAL six-day plan. Read the latest acceptance record. Complete all Day 1 deliverables, run the automated and integration checks, fix failures, and give me the tested commit, launch command, evidence and Day 1 manual test card. Keep later milestones open.
 
-For Days 2–6 use the same completion rules and pick the matching prompt. Each row includes all four deliverables for that day. The developer automatically sends the handoff after verification.
+For Days 2–6 use the same completion rules and pick the matching prompt. Each row includes all numbered deliverables for that day. The developer automatically sends the handoff after verification.
 
 | Day | Copy into the project conversation |
 |---|---|
-| 2 | Implement D2.1–D2.4. Replay R1–R6 through the shared controller, verify search with real links, and deliver the tested text build and Day 2 card. |
-| 3 | Implement D3.1–D3.4. Prove separate permissions, fresh captures and same-image detail with fixtures first. Deliver the checked vision build and Day 3 card. |
-| 4 | Implement D4.1–D4.4. Show exactly where speech is lost, fix it and deliver the tested multilingual wake and listening build with the Day 4 card. |
-| 5 | Implement D5.1–D5.4. Run interruption, timing, offline and endurance checks. Deliver the backend candidate, evidence and Day 5 card for my decision. |
-| 6 | Use the backend revision I accepted. Implement D6.1–D6.4, verify the desktop demo twice and deliver the Windows candidate, release notes and Day 6 scorecard. |
+| 2 | Implement D2.1–D2.5. Replay R1–R6 through the shared controller, verify search with real links, and deliver the tested text build and Day 2 card. |
+| 3 | Implement D3.1–D3.5. Prove separate permissions, fresh captures and same-image detail with fixtures first. Deliver the checked vision build and Day 3 card. |
+| 4 | Implement D4.1–D4.5. Show exactly where speech is lost, fix it and deliver the tested multilingual wake and listening build with the Day 4 card. |
+| 5 | Implement D5.1–D5.5. Run interruption, timing, offline and endurance checks. Deliver the backend candidate, evidence and Day 5 card for my decision. |
+| 6 | Use the backend revision I accepted. Implement D6.1–D6.5, verify the desktop demo twice and deliver the Windows candidate, release notes and Day 6 scorecard. |
 
 For a problem reported while testing, use the repair prompt below.
 
@@ -67,24 +67,38 @@ These are the pre-Day 1 observations. See the [Day 1 evidence](DAY1_BASELINE.md)
 - **Reproduced failures.** In a read-only replay with a model stub, the long screenshot request went straight to the model with no pending permission. The OpenCode topic and Google follow-up also arrived as ordinary chat. The live reason for clipped words is still open. The current loop makes independent short VAD calls, applies a second filter, drops full-queue blocks silently and can discard an unfinished turn when another starts. Trace each boundary before deciding which cause dominates. [Conversation code](../assistant/conversation.py) · [Setup checks](../assistant/setup_check.py)
 - **Timing baseline.** A cold spoken answer was ready about 13.3 seconds after transcription. Two synthetic CPU images took about 79 seconds together. Those measurements cover different stages. GPU requests timed out, and the current portable launcher selects CPU. Rebenchmark with consistent timers before comparing versions. [Previous test notes](../assistant/README.md)
 - **Hardware and cost.** Optimize for the checked Windows laptop, Ryzen 5, RTX 4050 with 6 GB VRAM and roughly 40 GB usable RAM. Start with the installed Whisper Small, Silero, Qwen3-VL 2B and full-precision Kokoro. Use free local inference. Send only the web query to a configured search provider. Keep camera, screen and audio processing local.
-- **Scope boundary.** This release is read-only. Tool calls answer a user question. No shell execution, desktop control, unattended camera monitoring or permanent conversation memory. Use one original desktop experience. Reserve app implementation for Day 6.
+- **Scope boundary.** External tools are read-only. KEAL can manage its own local conversations. Tool calls answer a user question. No shell execution, desktop control, unattended camera monitoring or automatic cross-session memory. Use one original desktop experience. Reserve app implementation for Day 6.
+
+## Saved conversation design
+
+A saved conversation has a stable ID and a name. Every opening starts a fresh runtime with a new ID. Starting KEAL opens a blank conversation unless the owner selects a saved one. A named conversation autosaves locally after each committed change. Temporary mode stays in memory. Store text locally in SQLite under the Windows user profile, outside the repository. Ordinary SQLite provides plaintext storage. Never include personal history in Git or diagnostic exports.
+
+Keep the ordered transcript as the source of truth. Each turn records its conversation ID, sequence, revision, final user text, response and status. Preserve the original question on interruption. Mark unfinished replies explicitly. Save the active topic and confirmed corrections per conversation. Rebuild the working context from recent turns and relevant older evidence within the model budget. Never use a global fallback when the selected conversation has no matching information.
+
+On switch, close or restart, cancel outstanding work, release devices, clear images and invalidate pending requests and grants. Reopening restores conversation context only. Keep raw media, transient previews, credentials and diagnostic streams out of the database. Treat saved text as history, never as authority to run a tool.
 
 ## Day 1
 
-### Replay the broken conversation and see where words disappear
+### Trace a request and resume an independent conversation
 
 **Daily question — can both of us inspect the same turn before the answer arrives?**
 
-**D1-RC1 · Developer checks complete.** Use the [test commands](DAY1.md) and [diagnostic report](DAY1_BASELINE.md). Checkmarks below cover implementation and developer verification. Only the owner signs the daily acceptance card.
+**D1-RC2 · Developer checks complete.** Use the [test commands](DAY1.md) and [diagnostic report](DAY1_BASELINE.md). Checkmarks below cover implementation and developer verification. Only the owner signs the daily acceptance card.
 
 - [x] **D1.1 · Baseline and preflight.** Run the existing checks. Confirm model files, microphone format, playback device, GPU availability, Ollama version, port ownership and provider readiness without exposing keys. Record a cold and warm text and synthetic-image run. Time-box a GPU trial early. Check a Hindi voice and one wake-phrase candidate now so missing assets surface before Day 4.
 - [x] **D1.2 · Shared trace.** Add opt-in PowerShell diagnostics with session, turn and revision IDs, timestamps, microphone queue depth, dropped samples, speech start, tentative pause, partial and final text, end reason, tool decision, permission, model input, first token, synthesized audio, playback and cancellation. Show the transcript as soon as it exists. A second local reader must follow the same events while the first terminal runs. Keep detailed content in memory by default. Redact credentials and omit raw media, hidden reasoning and base64. Use sanitized exports only by explicit choice.
 - [x] **D1.3 · Reproducible replay.** Feed the [six-turn case](ACCEPTANCE.md#day-1) through the real session logic with deterministic tool doubles. Add a synthetic audio input path, adjustable pauses and controllable slow completions. Record which words entered each stage, what action ran and whether the old result was discarded. Capture known failures as explicit regression targets.
 - [x] **D1.4 · Repeatable daily checks.** Deliver a PowerShell-friendly command for preflight, replay and reporting, with useful exit status. Include a safe fixture-only mode that never opens a device or uses search credits. Save code and a sanitized baseline report. Document how to watch the shared trace during an active joint testing session.
 
-**Developer gate.** Replay twice and compare the ordered decisions. Inject a dropped block, a slow answer and a missing credential. Show the diagnostic for each, check that secrets stay out of both displays, and reproduce the two known routing failures. Day 1 passes when the failures are observable and repeatable. Days 2 and 3 must close them.
+### Part 2 · Saved conversations
 
-**Owner handoff.** [Day 1 test](ACCEPTANCE.md#day-1) · two PowerShell windows, one replay command, one live trace and a list of confirmed causes versus hypotheses.
+- [x] **D1.5 · Local storage.** Create a versioned SQLite schema, stable IDs and atomic writes. Save the final user request before inference. Update that same turn on completion, cancellation or failure. Test restart, duplicate names and interrupted writes in a temporary database.
+- [x] **D1.6 · Typed sessions.** Add PowerShell conversation commands `/new NAME`, `/list`, `/resume ID`, `/rename NAME`, `/temporary` and `/delete ID` with confirmation. Show the active ID and save state. Restore recent context and the current topic on resume. Reject invalid IDs without changing the active conversation. Demonstrate two topics with conflicting facts.
+- [x] **D1.7 · Exact recall.** Retrieve first and last prior user requests, count prior questions and show `/history` for the selected ID. Count distinct submitted questions before the current request. Exclude controls, consent replies, previews and superseded revisions. Preserve interrupted questions once. Show the referenced turn numbers and active session in the trace.
+
+**Developer gate.** Replay twice and compare the ordered decisions. Inject a dropped block, a slow answer and a missing credential. Show the diagnostic for each, check that secrets stay out of both displays, and reproduce the two known routing failures. Days 2 and 3 must close those failures. Also run cases 1E–1G after a process restart, verify zero cross-session prompt content, and prove a temporary conversation leaves no saved rows. If storage or isolation fails, keep the milestone open and carry the failed check forward first.
+
+**Owner handoff.** [Day 1 test](ACCEPTANCE.md#day-1) · two PowerShell windows, replay, live trace, confirmed causes, open hypotheses and [saved conversation checks](DAY1.md#saved-conversations).
 
 ## Day 2
 
@@ -96,6 +110,8 @@ These are the pre-Day 1 observations. See the [Day 1 evidence](DAY1_BASELINE.md)
 - [ ] **D2.2 · Action selection.** Support direct answers, clarification, web search, image search, desktop, camera and previous observation. Recognize requests embedded in long sentences and follow-ups like “Google that.” Validate typed actions outside the model. Test negation, quoted commands, topic changes and conflicting sources. A model guess, retrieved page or screenshot cannot grant permission. Route capture requests to a pending permission state using fakes until Day 3.
 - [ ] **D2.3 · Working retrieval.** Connect the existing Google provider to the conversation path. Exercise a real user-approved public query, validate at least two distinct relevant links, then request an image explicitly. If Google access is missing, use a free, separately identified web provider when available, with fixtures for repeatable checks. Label the actual provider, query, time, URLs and failures. A fallback cannot pass the Google-specific case. Prevent accidental paid usage. [SerpApi free quota](https://serpapi.com/pricing) · [SearXNG](https://docs.searxng.org/)
 - [ ] **D2.4 · One answer format.** Return readable answer text, a self-contained spoken version, numbered sources, optional validated table cells and image thumbnails with attribution. Bind citations to returned results. Give a short uncertainty statement when the sources disagree or a key fact is missing. Print structured results in PowerShell now so Day 6 can render the same data.
+
+- [ ] **D2.5** **Context and interpretation.** Retrieve older turns by active ID only. Add a rolling summary with source turn IDs, refresh it after corrections and test conflicting facts after 30 turns. Show heard text, interpreted request, resolved subject, selected action and evidence before answering. Ask for clarification if ambiguous. Test follow-up arithmetic against exact calculations.
 
 **Developer gate.** Replay all six original turns, plus 12 paraphrases including four negative cases. Verify the long screenshot request reaches consent, OpenCode survives the search follow-up, and ordinary questions cause zero captures. Exercise empty results, malformed output, unsupported URLs, a timeout, missing key, quota exhaustion and a malicious search snippet. Check recovery on the very next question.
 
@@ -112,6 +128,8 @@ These are the pre-Day 1 observations. See the [Day 1 evidence](DAY1_BASELINE.md)
 - [ ] **D3.3 · Detail and freshness.** Send a resized overview first. For tiny text or a symbol, inspect one validated crop from the same original with the same capture ID. Ask which symbol if several match. “Now” takes a fresh capture from the established source. “Previous screenshot” reuses the stored screen image even after camera use. Unrelated chat sends no image.
 - [ ] **D3.4 · Recovery and speed.** Bound device, crop and inference work. Report capture, resize, encode and inference times separately. Test cancellation during capture, device unplug, camera in use, locked screen, mixed scaling, portrait and negative screen origins. Use synthetic layouts for unavailable hardware and label them. Cap ordinary tasks at one capture plus one crop. Compare sources only on an explicit request.
 
+- [ ] **D3.5** **Visual memory.** Clear both permissions and frames on every switch. Restore prior textual answers as dated history. For a fresh observation request access again. Test that switching during capture cannot attach the old image to the new chat.
+
 **Developer gate.** Run deterministic tests before any live trial. Assert exact device counts and pixel identity for repeat, reuse and reset. Put a camera instruction inside a screenshot and confirm zero camera calls. Stop and restart while capture is delayed. The old result must never appear. Defer personal hardware access until the owner approves the specific source in the test session.
 
 **Owner handoff.** [Day 3 test](ACCEPTANCE.md#day-3) · typed camera and desktop requests, fresh observations, an inspectable crop, visible grant state and a permission-reset demonstration.
@@ -126,6 +144,8 @@ These are the pre-Day 1 observations. See the [Day 1 evidence](DAY1_BASELINE.md)
 - [ ] **D4.2 · Turn boundaries.** Emit replaceable partial text and commit each segment once. Start tuning around 1.2 seconds after a complete thought, wait longer after fragments and preserve long questions across internal chunk boundaries. Support manual submit. Benchmark partial recognition against the current Whisper Small baseline before adding another engine.
 - [ ] **D4.3 · Wake and languages.** Offer Start plus an optional local standby mode for “Hey KEAL”. Standby listens for activation only. Require explicit opt-in, show when the mic is armed, and discard standby audio. Detect language without forcing English on every turn. Preserve English product names in Hinglish. Test Hindi phonemization, correct script and automatic voice choice using local Kokoro voices. Include a manual language override for recovery. [Kokoro voice list](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md)
 - [ ] **D4.4 · Replay suite.** Use safe prerecorded or synthesized samples for starts, endings, low volume, short yes/no, hesitations, noise, rapid speech and long questions. Vary silence lengths and include a correction before playback. Compare expected important words, final text, route, duplicate turns and dropped samples.
+
+- [ ] **D4.5** **Voice continuity.** Use the same store for typed and spoken requests. Support resuming by name with disambiguation. Confirm destructive commands explicitly. Test English, Hindi and Hinglish across restarts and ensure provisional words never become saved facts.
 
 **Developer gate.** Run 20 fixed utterances across the three language cases. Require at least 18 correct intents and preservation of every critical subject on the OpenCode and consent cases. Run 10 wake positives and 10 near-misses with a minimum of 9 positives and zero false activations on that set. Verify no response to 60 seconds of silence. Report per-language errors. A manual Start fallback keeps testing available while a failing wake case stays open.
 
@@ -142,6 +162,8 @@ These are the pre-Day 1 observations. See the [Day 1 evidence](DAY1_BASELINE.md)
 - [ ] **D5.3 · Integration contract.** Freeze session events for idle, armed, listening, tentative pause, thinking, waiting for permission, speaking, muted, error and stopped. Include partial/final transcript, sources, tables, image references, timing and cancellation. Supply synthetic sessions for every state, narrow windows, long Hindi text and missing assets. The desktop client must call the same controller as PowerShell.
 - [ ] **D5.4 · Release rehearsal.** Provide a one-command backend launch, dependency lock, hardware/model preflight, sanitized test report, cache setup and rollback instructions. Run a 30-minute mixed replay, 20 turns, 10 stop/restart cycles and a network-disconnected local round trip. Verify no orphaned devices, cross-session context or stale audio. Recheck previous days from a fresh process.
 
+- [ ] **D5.5** **Recovery and isolation.** Test a locked database, interrupted write, schema upgrade and rollback, rapid switches during synthesis, deletion during inference and 100 alternating turns. Verify responses never enter another session. On save failure show unsaved state and preserve recoverable input. Benchmark retrieval and prompt size.
+
 **Developer gate.** Pass all permission and race cases on every run. Include one delayed model, one interrupted capture, one queued answer, repeated mute/unmute and a failed playback device. Publish the [performance table](ACCEPTANCE.md#performance) with cold and warm samples. Document limits before the owner starts. Give the owner an unrestricted-length session with a visible trace and an explicit stop control.
 
 **Owner handoff.** [Day 5 test](ACCEPTANCE.md#day-5) · test any questions, interruptions, language changes and tool switches from PowerShell. Confirm the backend candidate before Day 6 implementation.
@@ -156,6 +178,8 @@ These are the pre-Day 1 observations. See the [Day 1 evidence](DAY1_BASELINE.md)
 - [ ] **D6.2 · Working conversation.** Use the owner's reference as a mood cue for a dark, high-contrast workspace. Give the active transcript and answer the largest area. A compact original sound indicator follows real input and output. Show a readable status alongside it. Keep source links, a scrollable comparison table, accessible image previews and an optional zoomed crop in a side panel. On narrow windows stack references below the answer. Diagnostics open on demand.
 - [ ] **D6.3 · Polish and accessibility.** Use distinct type sizes, Devanagari-capable fonts, visible focus, text plus icons for every state and clear Allow/Decline controls. Test keyboard navigation, reduced motion, contrast, clipping, long answers, image failure, disconnected services and recovery. Make clicks visibly immediate. Verify state changes do not steal typing focus. Use 1280×720 and 1920×1080 plus 125% and 150% scaling where available.
 - [ ] **D6.4 · Afternoon release.** Exercise the real backend from the desktop entry point. Verify a fresh checkout with documented caches and a one-click Windows launcher. Include setup, tested versions, attribution, sanitized screenshots using demo content, known limits, timing report, last accepted revision and release notes. Record the tested commit. Tag the accepted candidate once the owner signs off.
+
+- [ ] **D6.5** **Saved conversations on Windows.** Provide New, Temporary, Resume, Rename and confirmed Delete. Display the active title, save status and per-session history. Demonstrate switching, closing and reopening with distinct facts and fresh permissions. Include these steps in both release rehearsals.
 
 **Developer gate.** Exercise the full opening demo twice, including one offline local question and one live web request. Click Mute and Stop during processing, cancel a permission request, resize a populated table, reopen the app and verify a clean session. Confirm the desktop trace matches the same scripted PowerShell inputs. Use only original assets. Design reference for a compact voice state with an adjacent label was the [21st.dev voice control example](https://21st.dev/@assistant-ui/components/aui-voice).
 
