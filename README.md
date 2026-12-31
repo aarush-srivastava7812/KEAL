@@ -6,6 +6,8 @@ KEAL is a Windows voice and vision assistant in development. The goal for Day 6 
 
 ## Current build
 
+**Day 1 candidate · 31 December 2026** · [Run the two-window manual test](docs/DAY1.md) · [Inspect the speech and GPU evidence](docs/DAY1_BASELINE.md). Owner acceptance is pending. From `assistant`, run `.\.venv\Scripts\python.exe day1.py check --fixture-only` to reproduce the faults without hardware or search. The diagnostic pass includes two known conversation failures.
+
 The prototype runs in PowerShell. It has a local one-question voice path, experimental continuous conversation, and separate search and vision checks. A live English question was answered using Whisper Small, Qwen3-VL 2B and Kokoro-82M. The latest review reproduced a missed desktop request and a search follow-up that went straight to the model. Continuous speech still loses words in some sessions. The six milestones below are release targets.
 
 | Day | What you should be able to demonstrate | Milestone |
@@ -27,7 +29,7 @@ Set-Location .\assistant
 .\.venv\Scripts\python.exe conversation.py
 ```
 
-Type `/exit` to end text mode. For continuous voice, use a headset and run `.\.venv\Scripts\python.exe conversation.py --voice`. Press **Ctrl+C** to exit. The separate `voice_turn.py` probe uses a beep and records one question.
+Type `/exit` to end text mode. For continuous voice, use a headset and run `.\.venv\Scripts\python.exe conversation.py --voice`. Add `--trace` to see the turn events and `--backend vulkan` to try the tested RTX 4050 profile. Press **Ctrl+C** to exit. The separate `voice_turn.py` probe uses a beep and records one question.
 
 ## Working agreement
 

@@ -88,13 +88,42 @@ def google_search(query, *, images=False):
     return search_items(response, images=images)
 
 
-def ollama_chat(port, model, messages, *, structured=False, max_tokens=480):
+def _stream_reply(url, payload, first_token, timeout):
+    request = Request(url, json.dumps(payload).encode("utf-8"), {"Content-Type": "application/json"})
+    pieces = []
+    try:
+        with build_opener(NoRedirects(), ProxyHandler({})).open(request, timeout=timeout) as response:
+            for line in response:
+                chunk = json.loads(line)
+                if chunk.get("error"):
+                    raise RuntimeError("The local model reported an error.")
+                content = chunk.get("message", {}).get("content")
+                if content:
+                    if not pieces:
+                        first_token()
+                    pieces.append(content)
+                if chunk.get("done"):
+                    return "".join(pieces).strip()
+    except HTTPError as exc:
+        raise RuntimeError(f"Local Ollama returned HTTP {exc.code}.") from None
+    except (URLError, TimeoutError, ValueError, AttributeError, TypeError):
+        raise RuntimeError("Could not read the local Ollama stream.") from None
+    raise RuntimeError("Local Ollama stopped before completing the answer.")
+
+
+def ollama_chat(port, model, messages, *, structured=False, max_tokens=480, first_token=None,
+                timeout=90, options=None):
     payload = {"model": model, "messages": messages, "stream": False,
-               "options": {"temperature": 0, "num_ctx": 4096, "num_predict": max_tokens}}
+               "options": {"temperature": 0, "num_ctx": 4096, "num_predict": max_tokens, **(options or {})}}
     if structured:
         payload["format"] = "json"
-    result = request_json("local Ollama", f"http://127.0.0.1:{port}/api/chat", payload, timeout=90, local=True)
-    message = result.get("message", {}).get("content", "").strip()
+    url = f"http://127.0.0.1:{port}/api/chat"
+    if first_token is not None:
+        payload["stream"] = True
+        message = _stream_reply(url, payload, first_token, timeout)
+    else:
+        result = request_json("local Ollama", url, payload, timeout=timeout, local=True)
+        message = result.get("message", {}).get("content", "").strip()
     if not message:
         raise RuntimeError("The local model returned an empty answer.")
     return message
@@ -209,9 +238,17 @@ def load_transcriber(size="base"):
     return WhisperModel(str(path), device="cpu", compute_type="int8", local_files_only=True)
 
 
-def transcribe(model, data, *, language=None, beam_size=1):
-    segments, _ = model.transcribe(io.BytesIO(data), language=language, beam_size=beam_size, vad_filter=True)
-    return " ".join(segment.text.strip() for segment in segments)
+def transcribe(model, data, *, language=None, beam_size=1, vad_filter=True, emit=None):
+    segments, info = model.transcribe(io.BytesIO(data), language=language, beam_size=beam_size, vad_filter=vad_filter)
+    if emit:
+        emit("asr.input", vad_filter=vad_filter, audio_ms=round(info.duration * 1000),
+             retained_ms=round(info.duration_after_vad * 1000))
+    parts = []
+    for segment in segments:
+        parts.append(segment.text.strip())
+        if emit:
+            emit("transcript.partial", text=" ".join(parts), end_ms=round(segment.end * 1000))
+    return " ".join(parts)
 
 
 def mic_clip(seconds=4):

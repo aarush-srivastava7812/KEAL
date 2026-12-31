@@ -4,7 +4,7 @@ Use this page after the developer delivers the complete candidate for the day. E
 
 | Day | Candidate commit | Developer evidence | Owner result | First failing case or note |
 |---|---|---|---|---|
-| 1 · Shared trace · 31 Dec 2026 | — | Pending | Pending | — |
+| 1 · Shared trace · 31 Dec 2026 | [D1-RC1](DAY1.md) | [27 passed, 2 expected Day 2 failures](DAY1_BASELINE.md) | Pending | 110 matching events. Live mic and audible output await owner. |
 | 2 · Search and context · 1 Jan 2027 | — | Pending | Pending | — |
 | 3 · Vision and consent · 2 Jan 2027 | — | Pending | Pending | — |
 | 4 · Natural listening · 3 Jan 2027 | — | Pending | Pending | — |
@@ -16,6 +16,8 @@ Use this page after the developer delivers the complete candidate for the day. E
 **Every handoff should contain** the deliverable IDs, exact revision, launch instructions, developer test results, fixture versus real service coverage, timings and limitations. Only the owner records manual acceptance. Use the [repair prompt](SIX_DAY_PLAN.md#how-to-use-this-plan) for any failure.
 
 ## Day 1
+
+**[Open the two-window instructions and commands](DAY1.md)** · Verify the candidate with `git rev-parse ':/^KEAL D1-RC1'`. The [evidence](DAY1_BASELINE.md) distinguishes tested software behavior from device checks.
 
 **Goal — follow one question from input to output in two PowerShell windows.** Allow 10–15 minutes.
 

@@ -6,7 +6,7 @@ Days 1–5 deliver the backend through PowerShell. Day 6 delivers the desktop in
 
 ## How to use this plan
 
-The schedule starts on **31 December 2026**, using the laptop's local time in India (UTC+05:30). The six dates are consecutive calendar days. Day 1 is pending until its deliverables are completed and the owner records the manual decision.
+The schedule starts on **31 December 2026**, using the laptop's local time in India (UTC+05:30). The six dates are consecutive calendar days. Day 1 development is complete. The [owner's manual decision](ACCEPTANCE.md#day-1) is pending.
 
 | Local date | Scheduled milestone |
 |---|---|
@@ -61,6 +61,8 @@ Krishna Daryani publicly describes wake-phrase activation, Hindi and English inp
 
 ## Starting evidence and decisions
 
+These are the pre-Day 1 observations. See the [Day 1 evidence](DAY1_BASELINE.md) for current measurements and changes.
+
 - **Working starting points.** An English microphone question produced a local answer and Kokoro playback. A text follow-up retained its topic. The existing ten setup tests and dependency check pass. These tests primarily cover setup helpers. Run the new suite through the real conversation entry point.
 - **Reproduced failures.** In a read-only replay with a model stub, the long screenshot request went straight to the model with no pending permission. The OpenCode topic and Google follow-up also arrived as ordinary chat. The live reason for clipped words is still open. The current loop makes independent short VAD calls, applies a second filter, drops full-queue blocks silently and can discard an unfinished turn when another starts. Trace each boundary before deciding which cause dominates. [Conversation code](../assistant/conversation.py) · [Setup checks](../assistant/setup_check.py)
 - **Timing baseline.** A cold spoken answer was ready about 13.3 seconds after transcription. Two synthetic CPU images took about 79 seconds together. Those measurements cover different stages. GPU requests timed out, and the current portable launcher selects CPU. Rebenchmark with consistent timers before comparing versions. [Previous test notes](../assistant/README.md)
@@ -73,10 +75,12 @@ Krishna Daryani publicly describes wake-phrase activation, Hindi and English inp
 
 **Daily question — can both of us inspect the same turn before the answer arrives?**
 
-- [ ] **D1.1 · Baseline and preflight.** Run the existing checks. Confirm model files, microphone format, playback device, GPU availability, Ollama version, port ownership and provider readiness without exposing keys. Record a cold and warm text and synthetic-image run. Time-box a GPU trial early. Check a Hindi voice and one wake-phrase candidate now so missing assets surface before Day 4.
-- [ ] **D1.2 · Shared trace.** Add opt-in PowerShell diagnostics with session, turn and revision IDs, timestamps, microphone queue depth, dropped samples, speech start, tentative pause, partial and final text, end reason, tool decision, permission, model input, first token, synthesized audio, playback and cancellation. Show the transcript as soon as it exists. A second local reader must follow the same events while the first terminal runs. Keep detailed content in memory by default. Redact credentials and omit raw media, hidden reasoning and base64. Use sanitized exports only by explicit choice.
-- [ ] **D1.3 · Reproducible replay.** Feed the [six-turn case](ACCEPTANCE.md#day-1) through the real session logic with deterministic tool doubles. Add a synthetic audio input path, adjustable pauses and controllable slow completions. Record which words entered each stage, what action ran and whether the old result was discarded. Capture known failures as explicit regression targets.
-- [ ] **D1.4 · Repeatable daily checks.** Deliver a PowerShell-friendly command for preflight, replay and reporting, with useful exit status. Include a safe fixture-only mode that never opens a device or uses search credits. Save code and a sanitized baseline report. Document how to watch the shared trace during an active joint testing session.
+**D1-RC1 · Developer checks complete.** Use the [test commands](DAY1.md) and [diagnostic report](DAY1_BASELINE.md). Checkmarks below cover implementation and developer verification. Only the owner signs the daily acceptance card.
+
+- [x] **D1.1 · Baseline and preflight.** Run the existing checks. Confirm model files, microphone format, playback device, GPU availability, Ollama version, port ownership and provider readiness without exposing keys. Record a cold and warm text and synthetic-image run. Time-box a GPU trial early. Check a Hindi voice and one wake-phrase candidate now so missing assets surface before Day 4.
+- [x] **D1.2 · Shared trace.** Add opt-in PowerShell diagnostics with session, turn and revision IDs, timestamps, microphone queue depth, dropped samples, speech start, tentative pause, partial and final text, end reason, tool decision, permission, model input, first token, synthesized audio, playback and cancellation. Show the transcript as soon as it exists. A second local reader must follow the same events while the first terminal runs. Keep detailed content in memory by default. Redact credentials and omit raw media, hidden reasoning and base64. Use sanitized exports only by explicit choice.
+- [x] **D1.3 · Reproducible replay.** Feed the [six-turn case](ACCEPTANCE.md#day-1) through the real session logic with deterministic tool doubles. Add a synthetic audio input path, adjustable pauses and controllable slow completions. Record which words entered each stage, what action ran and whether the old result was discarded. Capture known failures as explicit regression targets.
+- [x] **D1.4 · Repeatable daily checks.** Deliver a PowerShell-friendly command for preflight, replay and reporting, with useful exit status. Include a safe fixture-only mode that never opens a device or uses search credits. Save code and a sanitized baseline report. Document how to watch the shared trace during an active joint testing session.
 
 **Developer gate.** Replay twice and compare the ordered decisions. Inject a dropped block, a slow answer and a missing credential. Show the diagnostic for each, check that secrets stay out of both displays, and reproduce the two known routing failures. Day 1 passes when the failures are observable and repeatable. Days 2 and 3 must close them.
 
