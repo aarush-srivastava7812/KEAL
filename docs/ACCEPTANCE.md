@@ -4,7 +4,7 @@ Use this page after the developer delivers the complete candidate for the day. E
 
 | Day | Candidate commit | Developer evidence | Owner result | First failing case or note |
 |---|---|---|---|---|
-| 1 · Trace and saved sessions · 31 Dec 2026 | [D1-RC2](DAY1.md) | [56 passed, 2 expected Day 2 failures](DAY1_BASELINE.md) | Pending | [1E–1G](DAY1.md#saved-conversations) ready for owner testing. |
+| 1 · Trace and saved sessions · 31 Dec 2026 | [D1-RC3](DAY1.md) | [59 passed, 2 expected Day 2 failures](DAY1_BASELINE.md) | Pending | [1E–1G](DAY1.md#saved-conversations) ready for owner testing. |
 | 2 · Search and context · 1 Jan 2027 | — | Pending | Pending | — |
 | 3 · Vision and consent · 2 Jan 2027 | — | Pending | Pending | — |
 | 4 · Natural listening · 3 Jan 2027 | — | Pending | Pending | — |
@@ -17,7 +17,7 @@ Use this page after the developer delivers the complete candidate for the day. E
 
 ## Day 1
 
-**[Open the two-window instructions and commands](DAY1.md)** · Verify the candidate with `git rev-parse ':/^KEAL D1-RC2'`. The [evidence](DAY1_BASELINE.md) distinguishes tested software behavior from device checks.
+**[Open the two-window instructions and commands](DAY1.md)** · Verify the candidate with `git rev-parse ':/^KEAL D1-RC3'`. The [evidence](DAY1_BASELINE.md) distinguishes tested software behavior from device checks.
 
 **Goal — follow a request in two PowerShell windows, then reopen two independent conversations.** Allow 20–30 minutes.
 
@@ -52,6 +52,8 @@ Use this page after the developer delivers the complete candidate for the day. E
 - [ ] **2E** Ask “What do you see?” in a fresh session. Expect a source clarification before access. End the session and ask “What did I ask earlier?” in a new one. Confirm no previous topic survives.
 
 - [ ] **2F** After 30 turns correct a saved fact, reopen and inspect the interpretation and source turn. Verify the latest correction wins and the other conversation stays isolated.
+
+- [ ] **2G** Compare clear and deliberately hesitant speech. Ask about a project and its session title, correct a misheard word, then ask a clear unrelated question. Expect a specific clarification only when needed, no repeated apology, no unintended rename and no lost clear follow-up. Check playback and startup with a busy default port.
 
 ## Day 3
 

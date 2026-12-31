@@ -27,7 +27,7 @@ For Days 2–6 use the same completion rules and pick the matching prompt. Each 
 
 | Day | Copy into the project conversation |
 |---|---|
-| 2 | Implement D2.1–D2.5. Replay R1–R6 through the shared controller, verify search with real links, and deliver the tested text build and Day 2 card. |
+| 2 | Implement D2.1–D2.6. Replay R1–R6 through the shared controller, verify search with real links, and deliver the tested text build and Day 2 card. |
 | 3 | Implement D3.1–D3.5. Prove separate permissions, fresh captures and same-image detail with fixtures first. Deliver the checked vision build and Day 3 card. |
 | 4 | Implement D4.1–D4.5. Show exactly where speech is lost, fix it and deliver the tested multilingual wake and listening build with the Day 4 card. |
 | 5 | Implement D5.1–D5.5. Run interruption, timing, offline and endurance checks. Deliver the backend candidate, evidence and Day 5 card for my decision. |
@@ -83,7 +83,7 @@ On switch, close or restart, cancel outstanding work, release devices, clear ima
 
 **Daily question — can both of us inspect the same turn before the answer arrives?**
 
-**D1-RC2 · Developer checks complete.** Use the [test commands](DAY1.md) and [diagnostic report](DAY1_BASELINE.md). Checkmarks below cover implementation and developer verification. Only the owner signs the daily acceptance card.
+**D1-RC3 · Developer checks complete.** Use the [test commands](DAY1.md) and [diagnostic report](DAY1_BASELINE.md). Checkmarks below cover implementation and developer verification. Only the owner signs the daily acceptance card.
 
 - [x] **D1.1 · Baseline and preflight.** Run the existing checks. Confirm model files, microphone format, playback device, GPU availability, Ollama version, port ownership and provider readiness without exposing keys. Record a cold and warm text and synthetic-image run. Time-box a GPU trial early. Check a Hindi voice and one wake-phrase candidate now so missing assets surface before Day 4.
 - [x] **D1.2 · Shared trace.** Add opt-in PowerShell diagnostics with session, turn and revision IDs, timestamps, microphone queue depth, dropped samples, speech start, tentative pause, partial and final text, end reason, tool decision, permission, model input, first token, synthesized audio, playback and cancellation. Show the transcript as soon as it exists. A second local reader must follow the same events while the first terminal runs. Keep detailed content in memory by default. Redact credentials and omit raw media, hidden reasoning and base64. Use sanitized exports only by explicit choice.
@@ -112,6 +112,8 @@ On switch, close or restart, cancel outstanding work, release devices, clear ima
 - [ ] **D2.4 · One answer format.** Return readable answer text, a self-contained spoken version, numbered sources, optional validated table cells and image thumbnails with attribution. Bind citations to returned results. Give a short uncertainty statement when the sources disagree or a key fact is missing. Print structured results in PowerShell now so Day 6 can render the same data.
 
 - [ ] **D2.5** **Context and interpretation.** Retrieve older turns by active ID only. Add a rolling summary with source turn IDs, refresh it after corrections and test conflicting facts after 30 turns. Show heard text, interpreted request, resolved subject, selected action and evidence before answering. Ask for clarification if ambiguous. Test follow-up arithmetic against exact calculations.
+
+- [ ] **D2.6 · Recover from unclear speech, 1 January.** Start with paired fluent and hesitant examples, repeated words, mid-sentence corrections, a misheard session title, ambiguous project references and two requests in one turn. Compare final transcripts with clean typed controls. Show the understood part and ask only for the missing detail. After a failed clarification, offer concrete alternatives. Verify a clear follow-up exits the loop. Separate session rename from saving a project fact and confirm any ambiguous change. Check for false interruptions during synthesis, delayed playback and unexpected speech detections. Trace cancellation and time to first audio. Test an occupied default port and automatic selection of a verified free port. Keep full listener tuning on Day 4.
 
 **Developer gate.** Replay all six original turns, plus 12 paraphrases including four negative cases. Verify the long screenshot request reaches consent, OpenCode survives the search follow-up, and ordinary questions cause zero captures. Exercise empty results, malformed output, unsupported URLs, a timeout, missing key, quota exhaustion and a malicious search snippet. Check recovery on the very next question.
 

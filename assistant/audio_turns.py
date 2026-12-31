@@ -226,7 +226,10 @@ class VoiceTurns:
             if cancelled.is_set():
                 return None
             emit("tts.start", voice="af_heart")
-            audio = self.synthesize(answer)
+            spoken = answer
+            if draft.current.kind == "history" and draft.current.number > 1:
+                spoken = f"I've displayed {draft.current.number - 1} earlier requests in this conversation."
+            audio = self.synthesize(spoken)
             emit("tts.ready", wav_bytes=len(audio))
             return draft, answer, audio
 

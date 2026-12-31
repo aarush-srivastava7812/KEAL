@@ -1,6 +1,6 @@
 # KEAL Day 1 · Manual test
 
-**31 December 2026 · D1-RC2 · Allow 20–30 minutes.** Start with [the new saved conversation checks](#saved-conversations) to test Part 2. Cases 1A–1D below cover the trace and replay. The long desktop request and Google follow-up are known routing failures. See the [developer evidence](DAY1_BASELINE.md) for measured results and limits.
+**31 December 2026 · D1-RC3 · Allow 20–30 minutes.** Start with [the new saved conversation checks](#saved-conversations) to test Part 2. Cases 1A–1D below cover the trace and replay. The long desktop request and Google follow-up are known routing failures. See the [developer evidence](DAY1_BASELINE.md) for measured results and limits.
 
 ## 1A · Match two PowerShell windows
 
@@ -9,7 +9,7 @@ Open two PowerShell windows in the KEAL repository. In **each window** run the f
 ```powershell
 Set-Location (Join-Path (git rev-parse --show-toplevel) 'assistant')
 git rev-parse HEAD
-git rev-parse ':/^KEAL D1-RC2'
+git rev-parse ':/^KEAL D1-RC3'
 ```
 
 **Window A** follows the current trace, or waits up to two minutes for one.
@@ -77,7 +77,7 @@ Use **one PowerShell window** in the repository. These commands create a new tes
 ```powershell
 Set-Location (Join-Path (git rev-parse --show-toplevel) 'assistant')
 git rev-parse HEAD
-git rev-parse ':/^KEAL D1-RC2'
+git rev-parse ':/^KEAL D1-RC3'
 $env:KEAL_MEMORY_DIR = Join-Path $env:LOCALAPPDATA ("KEAL\Tests\" + [guid]::NewGuid().ToString('N'))
 $env:KEAL_MEMORY_DIR
 .\.venv\Scripts\python.exe conversation.py --backend vulkan --trace

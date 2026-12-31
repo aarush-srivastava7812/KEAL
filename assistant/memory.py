@@ -277,6 +277,17 @@ class Journal:
 
     def recall(self, entry):
         count = entry.number - 1
+        if entry.kind == "session_name":
+            return (f"This conversation is called {self.name}." if self.id else
+                    "This is a temporary conversation."), []
+        if entry.kind == "project_name":
+            for turn in reversed(self.turns[:count]):
+                match = re.fullmatch(
+                    r"(?:(?:actually|remember|correction)[,:]?\s+)?(?:my|this|the) project(?: name)? "
+                    r"is (?:called |named )?([^.!?\n]{1,80})[.!]?", turn.question, re.I)
+                if match and turn.kind == "request" and not re.search(r"\band\b", match[1], re.I):
+                    return f"The project is named {match[1]}.", [turn.number]
+            return "I couldn't find a project name in this conversation. What did you call it?", []
         if entry.kind == "count":
             noun = "request" if count == 1 else "requests"
             return f"You submitted {count} earlier {noun} in this conversation.", list(range(1, count + 1))
@@ -293,6 +304,12 @@ def recall_kind(text):
     query = re.sub(r"[,.!?]+", " ", text.casefold().replace("’", "'"))
     query = " ".join(query.split())
     query = re.sub(r"^(?:(?:ok|okay|then|so|please|no|now|can you|could you|tell me) )+", "", query)
+    name = re.fullmatch(r"(?:hello )?(?:what is |what's )?(?:the name of )?(?:this|my|the) "
+                        r"(project|session|conversation|chat)(?: called| named| name|'s name)?", query)
+    if name and ("name" in query or "called" in query):
+        return "project_name" if name[1] == "project" else "session_name"
+    if re.fullmatch(r"(?:use |show |run )?(?:slash history|/history)(?: and show me whatever it tells you)?", query):
+        return "history"
     if re.fullmatch(r"(?:show|list|read)(?: me)? (?:my|our|the|this) (?:conversation |chat )?history", query):
         return "history"
     if re.fullmatch(r"(?:how many (?:previous |prior )?(?:questions|requests) "

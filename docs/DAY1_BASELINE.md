@@ -1,6 +1,10 @@
-# KEAL D1-RC2 · Day 1 evidence
+# KEAL D1-RC3 · Day 1 evidence
 
-**31 December 2026, India local time.** Developer checks cover all seven deliverables. Owner acceptance is pending. Use the [manual guide](DAY1.md) with the revision printed by `git rev-parse ':/^KEAL D1-RC2'`. The previous candidate was `7d0a4c6`. No earlier day has an owner-approved build.
+**31 December 2026, India local time.** Developer checks cover all seven deliverables. Owner acceptance is pending. Use the [manual guide](DAY1.md) with the revision printed by `git rev-parse ':/^KEAL D1-RC3'`. The previous candidate was §d42379d§. The original diagnostic candidate was `7d0a4c6`. No earlier day has an owner-approved build.
+
+## D1-RC3 · Evening repair
+
+The supplied trace showed the same generic model response on five turns. Prior interruption messages appeared as assistant dialogue. The repair removes that wording, filters known generic replies and asks a focused question for common ambiguities. Direct name and spoken history requests can bypass inference. History is displayed with a short spoken receipt. The new tests cover a forced repeated reply, saved names on restart and controlled voice playback. The original speech audio was unavailable. D2.6 covers further investigation. Owner acceptance remains pending.
 
 ## D1-RC2 · Saved conversations
 

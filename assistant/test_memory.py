@@ -320,6 +320,28 @@ class ConsoleTests(IsolatedLibrary):
 
 
 class RecallTests(IsolatedLibrary):
+    def test_spoken_names_and_history_after_restart(self):
+        session = Conversation(lambda _: "OK", journal=self.store.create("Planning"))
+        session.turn("My project is Cedar.")
+        session = Conversation(Mock(side_effect=AssertionError), journal=self.store.resume(1))
+        for question in ("Hello, what is the name of this project?", "What is this project named?"):
+            self.assertIn("Cedar", session.turn(question))
+        self.assertIn("Planning", session.turn("What is this session called?"))
+        self.assertIn("My project is Cedar.", session.turn("Use slash history and show me whatever it tells you"))
+        self.assertIsNone(recall_kind("Explain how to use slash history"))
+
+    def test_generic_reply_does_not_feed_the_next_prompt(self):
+        model = Mock(return_value="My reply was interrupted. Could you clarify what you're referring to?")
+        session = Conversation(model)
+        first = session.turn("No, no, the session or project title?")
+        second = session.turn("Remember the session as Cedar")
+        self.assertIn("project name", first)
+        self.assertIn("rename", second)
+        self.assertNotIn(first, str(model.call_args))
+        self.assertNotIn("interrupted", str(model.call_args))
+        model.return_value = "A tree."
+        self.assertEqual(session.turn("What is a cedar?"), "A tree.")
+
     def test_common_variants_and_distinct_unrelated_prompts(self):
         cases = {
             "first": ("What was my first question?", "What is the first question I asked you?",
@@ -374,13 +396,13 @@ class RecallTests(IsolatedLibrary):
         model = Mock(return_value="Maple")
         records = []
         resumed = Conversation(model, journal=self.store.resume(1))
-        typed_turn(resumed, "What is my project name?", Trace(records.append).turn(1))
+        typed_turn(resumed, "What is my project name? Give only the name.", Trace(records.append).turn(1))
         messages = model.call_args.args[0]
         self.assertIn("Maple", str(messages))
         self.assertNotIn("Cedar", str(messages))
         self.assertNotIn("Lotus", str(messages))
         self.assertLessEqual(len(messages), 13)
-        self.assertEqual(messages[-1]["content"], "What is my project name?")
+        self.assertEqual(messages[-1]["content"], "What is my project name? Give only the name.")
         prompt, = [r for r in records if r["event"] == "model.input"]
         self.assertIn(2, prompt["context_turns"])
         self.assertEqual(prompt["context_turns"], sorted(prompt["context_turns"]))
@@ -491,6 +513,15 @@ class VoiceMemoryTests(IsolatedLibrary):
             self.speak(turns, text)
         self.assertIn("1 earlier request ", self.spoken[-1])
         self.assertEqual(self.sql("SELECT status FROM turns ORDER BY number"), [("declined",), ("completed",)])
+
+    def test_spoken_history_shows_text_and_speaks_only_a_receipt(self):
+        turns = self.pipeline(lambda _: "OK")
+        self.speak(turns, "My project is Cedar.")
+        self.speak(turns, "What is this project named?")
+        self.assertIn("Cedar", self.spoken[-1])
+        self.speak(turns, "Use slash history and show me whatever it tells you")
+        self.assertIn("2 earlier requests", self.spoken[-1])
+        self.assertNotIn("Cedar", self.spoken[-1])
 
     def test_synthesis_failure_can_be_recalled(self):
         turns = self.pipeline(lambda _: "Reply", synth=Mock(side_effect=ValueError("synthesis unavailable")))
