@@ -306,7 +306,10 @@ class ConsoleTests(IsolatedLibrary):
         session.turn("What am I holding?")
         self.assertTrue(session.pending)
         command("/new B", session, self.store, Trace())
-        session.turn("What is that?")
+        before = model.call_count
+        self.assertIn("subject", session.turn("What is that?"))
+        self.assertEqual(model.call_count, before)
+        session.turn("Explain a rainbow.")
         self.assertNotIn("images", model.call_args.args[0][-1])
         command("/resume 1", session, self.store, Trace())
         self.assertFalse(session.grants or session.pending or session.image)
@@ -461,7 +464,7 @@ class VoiceMemoryTests(IsolatedLibrary):
                 return "Discard this"
             return "Latest"
         turns = self.pipeline(delayed)
-        turns.commit("What is 15 plus 5?", turns.begin())
+        turns.commit("What is the sum of 15 plus 5?", turns.begin())
         try:
             self.assertTrue(entered.wait(5))
             self.assertEqual(self.sql("SELECT status FROM turns"), [("pending",)])
@@ -472,7 +475,7 @@ class VoiceMemoryTests(IsolatedLibrary):
         turns.poll()
         turns.poll()
         self.assertEqual(self.spoken, ["Latest"])
-        self.assertIn("What is 15 plus 5?", str(requests[1]))
+        self.assertIn("What is the sum of 15 plus 5?", str(requests[1]))
         self.assertNotIn("Discard this", str(requests[1]))
         self.assertEqual(requests[1][-1]["content"], followup)
         self.assertNotIn(b"Discard this", self.path.read_bytes())
@@ -493,7 +496,7 @@ class VoiceMemoryTests(IsolatedLibrary):
                          [(1, 1, "superseded"), (1, 2, "completed"), (2, 1, "completed")])
         fresh = self.store.resume(1)
         self.assertEqual(len(fresh.turns), 2)
-        self.assertEqual(fresh.turns[0].prior_questions, ("What is 15 plus 5?",))
+        self.assertEqual(fresh.turns[0].prior_questions, ("What is the sum of 15 plus 5?",))
 
     def test_active_speech_interruption_preserves_text_but_marks_delivery(self):
         stream = Mock(active=True)

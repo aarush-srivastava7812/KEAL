@@ -8,6 +8,7 @@ from queue import Empty, Full, Queue
 import re
 from threading import Event
 import wave
+from time import monotonic
 
 from diagnostics import quiet, safe_text
 from memory import MemoryFailure
@@ -75,7 +76,8 @@ class Detector:
 
 
 class Endpoint:
-    def __init__(self, begin, commit, *, legacy=False):
+    def __init__(self, begin, commit, *, legacy=False, busy=None):
+        self.busy = busy
         self.begin, self.commit = begin, commit
         self.pause = OLD_PAUSE if legacy else PAUSE
         self.lead = deque(maxlen=4 if legacy else 6)
@@ -90,11 +92,12 @@ class Endpoint:
         self.lead.append(block)
         self.voiced = self.voiced + 1 if speech else 0
         if not self.parts:
-            if self.voiced >= 2:
+            needed = 4 if self.busy and self.busy() else 2
+            if self.voiced >= needed:
                 self.emit = self.begin()
                 self.parts = list(self.lead)
                 self.quiet = 0
-                self.emit("speech.start", onset_ms=(self.index - 2) * BLOCK_MS,
+                self.emit("speech.start", onset_ms=(self.index - self.voiced) * BLOCK_MS,
                           buffered_from_ms=(self.index - len(self.parts)) * BLOCK_MS,
                           probability=round(probability, 3))
             return
@@ -211,13 +214,17 @@ class VoiceTurns:
         draft = copy(self.session)
         draft.grants = self.session.grants.copy()
         revision = self.revision
+        self.committed = monotonic()
         cancelled = Event()
 
         def work():
             question = self.recognize(data, emit)
             emit("transcript.final", text=question, source="speech", **draft.identity)
             if not question or cancelled.is_set():
+                emit("speech.ignored", reason="cancelled" if cancelled.is_set() else "empty")
                 return None
+            if re.fullmatch(r"thank you[.!]?", question, re.I):
+                emit("speech.check", reason="possible short background transcript")
             self.notify("You", question)
             # A follow-up about an interrupted question is a new request. An explicit
             # correction before playback replaces the previous revision in the count.
@@ -226,10 +233,7 @@ class VoiceTurns:
             if cancelled.is_set():
                 return None
             emit("tts.start", voice="af_heart")
-            spoken = answer
-            if draft.current.kind == "history" and draft.current.number > 1:
-                spoken = f"I've displayed {draft.current.number - 1} earlier requests in this conversation."
-            audio = self.synthesize(spoken)
+            audio = self.synthesize(draft.result.spoken_answer)
             emit("tts.ready", wav_bytes=len(audio))
             return draft, answer, audio
 
@@ -251,10 +255,10 @@ class VoiceTurns:
             if result:
                 self.session, answer, audio = result
                 self.session.voice_ready(answer)
-                self.notify("Assistant", answer)
+                self.notify("Assistant", draft.result.display())
                 stream = self.play(audio)
                 self.playback = stream, emit
-                emit("playback.start", timing="software")
+                emit("playback.start", timing="software", commit_to_audio_ms=round((monotonic()-self.committed)*1000))
         except Exception as exc:
             if not isinstance(exc, MemoryFailure):
                 draft.interrupt(failed=True)
@@ -290,7 +294,7 @@ def voice_session(session, trace):
             trace.emit("preview.unavailable", error=type(exc).__name__)
     turns = VoiceTurns(session, trace, lambda data, emit: recognize(model, data, emit),
                        make_speech, play, lambda who, text: print(f"{who}: {safe_text(text)}", flush=True))
-    endpoint = Endpoint(turns.begin, turns.commit)
+    endpoint = Endpoint(turns.begin, turns.commit, busy=lambda: turns.job is not None)
     try:
         with sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=BLOCK, callback=mic.receive):
             trace.emit("mic.open", hz=RATE, block_ms=BLOCK_MS, silence_ms=PAUSE * BLOCK_MS)

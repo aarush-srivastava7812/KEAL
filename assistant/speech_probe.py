@@ -5,6 +5,7 @@ import re
 
 from audio_turns import BLOCK, RATE, Detector, Endpoint, recognize
 from conversation import Conversation, SYSTEM
+from retrieval import Reply
 from setup_check import load_kokoro, load_transcriber, make_speech, transcribe
 
 
@@ -49,7 +50,8 @@ def compare_audio(trace, pause_ms):
         detector = Detector(legacy)
         trace.emit("probe.start", pipeline=label)
         texts = []
-        session = Conversation(fake, system=SYSTEM, model="fixture")
+        session = Conversation(fake, system=SYSTEM, model="fixture",
+                               search=lambda intent, emit: Reply("Fixture search."))
 
         def commit(data, emit):
             text = recognize(model, data, emit, legacy=legacy)

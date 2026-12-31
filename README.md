@@ -6,9 +6,9 @@ KEAL is a Windows voice and vision assistant in development. The goal for Day 6 
 
 ## Current build
 
-**Day 1 · D1-RC3 · 31 December 2026** · [Test saved conversations](docs/DAY1.md#saved-conversations) · [Run the two-window trace](docs/DAY1.md) · [Inspect the evidence](docs/DAY1_BASELINE.md). Owner acceptance is pending. From `assistant`, run `.\.venv\Scripts\python.exe day1.py check --fixture-only` to reproduce the faults without hardware or search. The diagnostic pass includes two known conversation failures.
+**Day 2 / D2-RC1 / 1 January 2027** - [Launch and manual checks](docs/DAY2.md) - [Developer evidence](docs/DAY2.md#developer-evidence). Both owner decisions are pending. Free retrieval was tested live. The Google case is blocked without a SerpApi key.
 
-The prototype runs in PowerShell. It has a local one-question voice path, experimental continuous conversation, and separate search and vision checks. A live English question was answered using Whisper Small, Qwen3-VL 2B and Kokoro-82M. The latest review reproduced a missed desktop request and a search follow-up that went straight to the model. Continuous speech still loses words in some sessions. The six milestones below are release targets.
+Typed and spoken turns now share clarification, arithmetic, conversation memory and web retrieval. Search and image requests can send the selected query to free providers. Use `--offline` for local-only conversation or `--google` with a configured SerpApi key to opt into credit use. From `assistant` run `.\.venv\Scripts\python.exe day2.py` for controlled checks or add `--speech` for generated speech.
 
 | Day | What you should be able to demonstrate | Milestone |
 |---|---|---|

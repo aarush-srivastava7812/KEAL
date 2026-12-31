@@ -7,6 +7,7 @@ from unittest.mock import patch
 from audio_turns import BLOCK, PAUSE, Endpoint, MicBuffer, VoiceTurns
 from conversation import Conversation, SYSTEM, typed_turn
 from diagnostics import Trace, tracing
+from retrieval import Reply
 from setup_check import google_search, pcm_wave
 
 
@@ -33,7 +34,7 @@ def fake_model(messages, first_token):
 def scripted(trace, pace=0):
     for name, offset, questions in (("R", 0, CASES), ("control", 6, CONTROL),
                                     ("consent", 9, ("Take a screenshot.", "No."))):
-        session = Conversation(fake_model, no_capture, system=SYSTEM, model="fixture")
+        session = Conversation(fake_model, no_capture, system=SYSTEM, model="fixture", search=lambda intent, emit: Reply("Fixture search for " + intent.subject))
         for index, question in enumerate(questions, 1):
             emit = trace.turn(index + offset)
             emit("case.start", case=f"{name}{index}")
@@ -155,7 +156,8 @@ def replay(*, live=False, delay_ms=400):
              if actions.get(n) == "chat"]
     checks = {
         "decisions_match": equal and len(signature) == 11,
-        "day1_targets_reproduced": len(known) == 2 and actions.get(9) == "chat",
+        "routing": [actions.get(i) for i in range(1, 10)] == [
+            "clarify", "clarify", "request_permission", "clarify", "clarify", "clarify", "chat", "clarify", "search"],
         "consent_denied": actions.get(10) == "request_permission" and actions.get(11) == "deny",
         "lost_block_detected": losses == [BLOCK],
         "missing_key_detected": missing,

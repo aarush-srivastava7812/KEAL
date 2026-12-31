@@ -5,7 +5,7 @@ Use this page after the developer delivers the complete candidate for the day. E
 | Day | Candidate commit | Developer evidence | Owner result | First failing case or note |
 |---|---|---|---|---|
 | 1 · Trace and saved sessions · 31 Dec 2026 | [D1-RC3](DAY1.md) | [59 passed, 2 expected Day 2 failures](DAY1_BASELINE.md) | Pending | [1E–1G](DAY1.md#saved-conversations) ready for owner testing. |
-| 2 · Search and context · 1 Jan 2027 | — | Pending | Pending | — |
+| 2 · Search and context · 1 Jan 2027 | [D2-RC1](DAY2.md) | [79 passed, 6 generated speech samples](DAY2.md#developer-evidence) | Pending | 2B live Google blocked by missing SerpApi key. Free providers verified. |
 | 3 · Vision and consent · 2 Jan 2027 | — | Pending | Pending | — |
 | 4 · Natural listening · 3 Jan 2027 | — | Pending | Pending | — |
 | 5 · Integrated backend · 4 Jan 2027 | — | Pending | Pending | — |
@@ -42,6 +42,8 @@ Use this page after the developer delivers the complete candidate for the day. E
 - [ ] **1G** Rename Study, cancel a deletion, try an invalid ID, then confirm deletion of Study. Restart and check Travel still recalls Lotus. A unique phrase used in temporary mode must be absent from saved history. Verify the new commands only on the second candidate.
 
 ## Day 2
+
+[Open the commands and expected results](DAY2.md). Verify the candidate with `git rev-parse --short ':/^KEAL D2-RC1'`. Day 1 expectations refer to the earlier candidate.
 
 **Goal — test the assistant's reasoning and tools from text first.** Allow 15 minutes.
 

@@ -37,23 +37,24 @@ class ReplayTests(unittest.TestCase):
         scripted(Trace(records.append))
         for i, text in enumerate(CASES + CONTROL, 1):
             events = [r for r in records if r["turn"] == i]
-            self.assertEqual([e["event"] for e in events], [
-                "case.start", "transcript.final", "tool.decision", "model.input", "model.first_token",
-                "model.output", "turn.answer"])
-            messages = events[3]["messages"]
-            self.assertEqual(messages[0], SYSTEM)
-            self.assertEqual(messages[-1], dict(role="user", content=text))
+            names = [e["event"] for e in events]
+            self.assertLess(names.index("transcript.final"), names.index("interpretation"))
+            self.assertLess(names.index("interpretation"), names.index("tool.decision"))
+            self.assertLess(names.index("tool.decision"), names.index("turn.answer"))
+            self.assertEqual(events[names.index("interpretation")]["heard"], text)
+            if i == 7:
+                messages = events[names.index("model.input")]["messages"]
+                self.assertTrue(messages[0]["content"].startswith(SYSTEM["content"]))
+                self.assertIn("opencode.ai", messages[0]["content"])
+                self.assertEqual(messages[-1], dict(role="user", content=text))
             if i == 9:
-                self.assertIn("OpenCode", messages[1]["content"])
-                self.assertEqual(len(messages), 6)
+                self.assertIn("OpenCode", events[names.index("tool.decision")]["query"])
 
-    @unittest.expectedFailure
     def test_d2_embedded_screenshot_should_request_screen(self):
         session = Conversation(lambda m: "fixture", no_capture)
         session.turn(CASES[2])
         self.assertEqual(session.pending, ("screen", CASES[2]))
 
-    @unittest.expectedFailure
     def test_d2_confirmed_search_should_reach_search(self):
         records = []
         scripted(Trace(records.append))
