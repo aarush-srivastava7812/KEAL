@@ -1,6 +1,6 @@
 # Day 2 · Conversation and search
 
-**1 January 2027 · D2-RC1** · [Acceptance card](ACCEPTANCE.md#day-2) · [Developer evidence](#developer-evidence)
+**1 January 2027 · D2-RC1** · [Acceptance card](FIRST_PASS_ACCEPTANCE.md#day-2) · [Developer evidence](#developer-evidence)
 
 The live Google case is blocked without SerpApi credentials. Free web and image providers work independently. Day 1 owner acceptance remains pending.
 
@@ -27,7 +27,7 @@ Inspect `transcript.final` for what reached KEAL, `interpretation` for the clean
 
 ## 2A and 2G · Try unclear speech first
 
-Type each line separately inside KEAL, waiting for each reply. This uses the [original six-turn case](ACCEPTANCE.md#day-1) with a denial inserted.
+Type each line separately inside KEAL, waiting for each reply. This uses the [original six-turn case](FIRST_PASS_ACCEPTANCE.md#day-1) with a denial inserted.
 
 ```text
 If you get the answer.

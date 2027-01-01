@@ -29,7 +29,7 @@ Look for the same session ID, event numbers, timestamps and `T1.R1` in both wind
 
 ## 1B · Find the wrong action
 
-Scroll up in either terminal. Compare the [six test inputs](ACCEPTANCE.md#day-1) with `transcript.final`, `tool.decision`, `model.input` and `turn.answer`, in that order.
+Scroll up in either terminal. Compare the [six test inputs](FIRST_PASS_ACCEPTANCE.md#day-1) with `transcript.final`, `tool.decision`, `model.input` and `turn.answer`, in that order.
 
 | Find | What should be visible today |
 |---|---|

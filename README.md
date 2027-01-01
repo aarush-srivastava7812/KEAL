@@ -4,7 +4,11 @@ KEAL is a Windows voice and vision assistant in development. The goal for Day 6 
 
 **Start here** · [Six-day delivery plan](docs/SIX_DAY_PLAN.md) · [Daily manual tests and sign-off](docs/ACCEPTANCE.md) · [Windows setup and model downloads](assistant/README.md)
 
-## Current build
+## Pass 2 · January 1–6, 2027
+
+[Research and failure analysis](docs/HARNESS_RESEARCH.md) · Planning only. The previous build missed live search and consent requests. No second-pass milestone has been accepted.
+
+## Previous build
 
 **Day 2 / D2-RC1 / 1 January 2027** - [Launch and manual checks](docs/DAY2.md) - [Developer evidence](docs/DAY2.md#developer-evidence). Both owner decisions are pending. Free retrieval was tested live. The Google case is blocked without a SerpApi key.
 
@@ -12,7 +16,7 @@ Typed and spoken turns now share clarification, arithmetic, conversation memory 
 
 | Day | What you should be able to demonstrate | Milestone |
 |---|---|---|
-| 1 | Follow the trace, replay a failure and resume independent saved conversations | [Trace, replay and memory](docs/SIX_DAY_PLAN.md#day-1) |
+| 1 | Speak to KEAL through simulated tools and verify saved conversations | [Harness, replay and memory](docs/SIX_DAY_PLAN.md#day-1) |
 | 2 | Ask about OpenCode, then request a real search and check the sources | [Conversation and search](docs/SIX_DAY_PLAN.md#day-2) |
 | 3 | Grant camera and desktop access separately, then inspect a symbol | [Vision](docs/SIX_DAY_PLAN.md#day-3) |
 | 4 | Activate by voice and speak English, Hindi or Hinglish through a pause | [Listening](docs/SIX_DAY_PLAN.md#day-4) |
