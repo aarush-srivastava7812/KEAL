@@ -12,7 +12,7 @@ from time import monotonic
 
 from diagnostics import quiet, safe_text
 from memory import MemoryFailure
-from setup_check import load_transcriber, make_speech, pcm_wave, transcribe
+from setup_check import load_transcriber, make_speech, pcm_wave, play_speech, transcribe
 
 
 RATE = 16000
@@ -292,11 +292,15 @@ def voice_session(session, trace):
             preview = Preview(load_transcriber("base"))
         except (RuntimeError, OSError, ValueError) as exc:
             trace.emit("preview.unavailable", error=type(exc).__name__)
+    greeting = make_speech("I'm ready. Go ahead.")
     turns = VoiceTurns(session, trace, lambda data, emit: recognize(model, data, emit),
                        make_speech, play, lambda who, text: print(f"{who}: {safe_text(text)}", flush=True))
     endpoint = Endpoint(turns.begin, turns.commit, busy=lambda: turns.job is not None)
     try:
-        with sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=BLOCK, callback=mic.receive):
+        with sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=BLOCK, callback=mic.receive) as stream:
+            stream.stop()
+            play_speech(greeting)
+            stream.start()
             trace.emit("mic.open", hz=RATE, block_ms=BLOCK_MS, silence_ms=PAUSE * BLOCK_MS)
             print("Listening. Speak naturally. Use headphones for interruption testing. Press Ctrl+C to exit.", flush=True)
             while True:

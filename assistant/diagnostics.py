@@ -152,7 +152,10 @@ class _LiveStream(ThreadingTCPServer):
 
 @contextmanager
 def tracing(enabled, mode, observer=None):
+    log = None
     def sink(record):
+        if log:
+            log.write(json.dumps(record) + "\n")
         if enabled:
             line = display(record)
             stream.publish(line, record.get("opening_id") if record["event"] == "conversation.active" else None)
@@ -164,11 +167,15 @@ def tracing(enabled, mode, observer=None):
     if enabled:
         stream = _LiveStream()
     with stream.serve() if enabled else nullcontext():
+        if enabled and os.getenv("KEAL_TRACE_FILE"):
+            log = open(os.environ["KEAL_TRACE_FILE"], "x", encoding="utf-8", buffering=1)
         trace.emit("session.start", mode=mode)
         try:
             yield trace
         finally:
             trace.emit("session.stop")
+            if log:
+                log.close()
 
 
 def watch(timeout=120, write=None):
