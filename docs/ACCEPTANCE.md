@@ -2,11 +2,11 @@
 
 [Plan](SIX_DAY_PLAN.md) · [Research](HARNESS_RESEARCH.md) · [Archived first-pass cards](FIRST_PASS_ACCEPTANCE.md)
 
-**1 January 2027.** Research and planning only. No second-pass implementation candidate yet. Previous D1-RC3 memory acceptance is pending. Previous D2-RC1 has live routing and permission failures despite automated checks. Live Google was blocked by a missing SerpApi key. Keep each dependency visible until retested.
+**1 January 2027.** [P2-D1-RC1](PASS2_DAY1.md) is ready for owner voice testing. Previous D1-RC3 memory acceptance is pending. Previous D2-RC1 has live routing and permission failures despite automated checks. Live Google was blocked by a missing SerpApi key. Keep each dependency visible until retested.
 
 | Day and date | Candidate | Developer evidence | Owner verdict | Open prerequisite |
 |---|---|---|---|---|
-| 1 · Jan 1 | — | Baseline analyzed, implementation pending | Pending | Recheck saved sessions and trace |
+| 1 · Jan 1 | [806962e](PASS2_DAY1.md) | [98 tests, 12 control and 12 local-model scenarios, 13 generated voice checks](PASS2_DAY1.md#developer-evidence) | Pending | Real microphone, speaker and owner cases 1A–1D |
 | 2 · Jan 2 | — | Pending | Pending | Controller, Google provider |
 | 3 · Jan 3 | — | Pending | Pending | Permission continuation |
 | 4 · Jan 4 | — | Pending | Pending | Earlier voice tasks verified |
@@ -16,6 +16,8 @@
 **How to test.** Wait for the tested revision and commands. Use live voice for every day's questions, corrections and permission replies. Listen to the spoken answers and try an unscripted follow-up. If voice fails, keep the day open even if typed replay passes. Use harmless demo data. Run the guided cases and then try your own wording. Only the owner records Pass, Fail or Blocked. Record revision, case ID, expected outcome, observed outcome and redacted event IDs. A missing device or key stays blocked. A mock is never proof of a live provider. Keep raw logs private.
 
 ## Day 1
+
+[Launch commands, saved session checks and trace interpretation](PASS2_DAY1.md#start-the-trial). Keep `--simulate` on for these cases.
 
 - **1A** Launch voice mode with simulated tools and the trace viewer. Wait for the spoken greeting. Say “I meant Mercury the planet. Please do a web search about that.” Check the interpreted subject, selected tool, call count and simulated evidence. No internet request.
 - **1B** Ask for a screenshot, then answer aloud “Yes you can.” Expect one simulated screen call. Repeat the approval. No second capture. Repeat after switching sessions. No grant transfers.

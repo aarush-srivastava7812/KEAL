@@ -17,7 +17,7 @@ The earlier D1-RC3 memory work still needs owner acceptance. D2-RC1 passed 79 au
 | Tue 5 Jan | 5 · Real-time backend | Interruption, latency, recovery and backend acceptance candidate |
 | Wed 6 Jan | 6 · Windows product | Original desktop experience, packaged launch and comparative demo |
 
-**Scheduling rule.** This request delivers research and planning only. The first evening has limited time. Build the smallest working path on the next implementation request. If it runs late, carry unfinished items ahead of dependent work and report schedule risk. Never convert a deadline into acceptance. Keep five backend stages. Desktop implementation requires owner acceptance of the integrated backend and closure of earlier required failures.
+**Scheduling rule.** Pass 2 Day 1 implementation is ready for [live voice testing](PASS2_DAY1.md). Owner acceptance is pending. If it runs late, carry unfinished items ahead of dependent work and report schedule risk. Never convert a deadline into acceptance. Keep five backend stages. Desktop implementation requires owner acceptance of the integrated backend and closure of earlier required failures.
 
 **Voice acceptance every day.** Deliver a single voice launch command and live trace. Exercise the day's tasks through speech input and spoken replies, including an unscripted follow-up. Typed tests and recorded audio help isolate failures. Neither substitutes for owner microphone testing. A broken voice path keeps the milestone open.
 
@@ -27,17 +27,17 @@ The earlier D1-RC3 memory work still needs owner acceptance. D2-RC1 passed 79 au
 
 ## Day 1
 
-**1 Jan · Framework and foundation · high risk if expanded.** Prove one complete request before adding features. Work in the existing Python project. No framework migration or new model download tonight.
+**1 Jan · Framework and foundation · developer checks complete.** [P2-D1-RC1 evidence](PASS2_DAY1.md#developer-evidence) · [Owner decision pending](ACCEPTANCE.md#day-1). Prove one complete request before adding features. Work in the existing Python project. No framework migration or new model download tonight.
 
-- [ ] **P2-D1.1** Record the baseline revision, local changes, model/runtime versions, provider readiness, ports and hardware. Preserve greeting and trace changes separately. Reproduce the old search, wrong-topic and consent failures from sanitized typed cases. Record failing behavior before repair.
-- [ ] **P2-D1.2** Define request, revision, pending action, permission, tool call, result, evidence and answer records. Connect the existing microphone and Whisper final transcripts to the shared controller alongside text and replay. Speak a ready greeting and use Kokoro for replies and permission questions. Keep listening across turns without a beep or relaunch. Label simulated results aloud. Bind each run to a live opening and a saved or temporary conversation.
-- [ ] **P2-D1.3** Register simulated search and screen tools with schemas, permissions, timeouts and call counters. Add two workflow descriptions. Run propose → validate → wait if needed → execute → inspect result → answer. Reject unknown tools, malformed arguments, stale work and duplicate grants. No real device or provider access in this mode.
-- [ ] **P2-D1.4** Create 12 deterministic scenarios covering direct search, embedded search, correction then pronoun, negative search, missing subject, ambiguous selection, screen approval, denial, repeated approval, expiry, session switch and delayed result. Assert arguments, count, answer evidence and final state. Use a fake clock. Preserve the old suite.
-- [ ] **P2-D1.5** Display and optionally save a redacted trace with turn ID, original and interpreted text, selected history, proposed action, policy outcome, actual calls, result IDs and timing. Add one-command replay and a readable expected/actual diff. Verify two named sessions, temporary mode and restart.
+- [x] **P2-D1.1** Record the baseline revision, local changes, model/runtime versions, provider readiness, ports and hardware. Preserve greeting and trace changes separately. Reproduce the old search, wrong-topic and consent failures from sanitized typed cases. Record failing behavior before repair.
+- [x] **P2-D1.2** Define request, revision, pending action, permission, tool call, result, evidence and answer records. Connect the existing microphone and Whisper final transcripts to the shared controller alongside text and replay. Speak a ready greeting and use Kokoro for replies and permission questions. Keep listening across turns without a beep or relaunch. Label simulated results aloud. Bind each run to a live opening and a saved or temporary conversation.
+- [x] **P2-D1.3** Register simulated search and screen tools with schemas, permissions, timeouts and call counters. Add two workflow descriptions. Run propose → validate → wait if needed → execute → inspect result → answer. Reject unknown tools, malformed arguments, stale work and duplicate grants. No real device or provider access in this mode.
+- [x] **P2-D1.4** Create 12 deterministic scenarios covering direct search, embedded search, correction then pronoun, negative search, missing subject, ambiguous selection, screen approval, denial, repeated approval, expiry, session switch and delayed result. Assert arguments, count, answer evidence and final state. Use a fake clock. Preserve the old suite.
+- [x] **P2-D1.5** Display and optionally save a redacted trace with turn ID, original and interpreted text, selected history, proposed action, policy outcome, actual calls, result IDs and timing. Add one-command replay and a readable expected/actual diff. Verify two named sessions, temporary mode and restart.
 
 **Exit.** 12/12 fixtures with the test planner, zero live search or capture calls in simulation and no new regressions. Verify audio replay through recognition, controller and synthesis before handoff. Require live voice cases 1A–1D for owner acceptance. Report current model performance separately, even if poor. A scripted plan proves controller behavior only. If time expires after one working search, record partial progress and finish the remaining foundation before Day 2.
 
-> Start Pass 2 Day 1. Complete P2-D1.1–D1.5, show the failing baseline and working voice harness with spoken replies, run all checks and deliver the tested revision and first card.
+> Next step for Day 1 is the owner's live microphone check. Report the first failing case, expected result and actual behavior.
 
 ## Day 2
 

@@ -1,6 +1,6 @@
 # Windows assistant setup
 
-For the current candidate, start with the [Day 2 manual tests](../docs/DAY2.md). The [diagnostic report](../docs/DAY1_BASELINE.md) covers the updated listener, shared event stream and measured CPU and Vulkan profiles. The original setup results below are the earlier baseline.
+For the current candidate, start with the [Pass 2 Day 1 voice trial](../docs/PASS2_DAY1.md). Keep `--simulate` enabled. The [previous Day 2 tests](../docs/DAY2.md) use the earlier prototype. The [diagnostic report](../docs/DAY1_BASELINE.md) covers the updated listener, shared event stream and measured CPU and Vulkan profiles. The original setup results below are the earlier baseline.
 
 This directory contains standalone checks for the voice-first assistant. The app's integrated backend and original Windows interface are the next phase, after the checks are reviewed and tried on the target machine.
 

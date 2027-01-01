@@ -6,7 +6,14 @@ KEAL is a Windows voice and vision assistant in development. The goal for Day 6 
 
 ## Pass 2 · January 1–6, 2027
 
-[Research and failure analysis](docs/HARNESS_RESEARCH.md) · Planning only. The previous build missed live search and consent requests. No second-pass milestone has been accepted.
+[Day 1 voice trial and evidence](docs/PASS2_DAY1.md) · [Research and failure analysis](docs/HARNESS_RESEARCH.md) · Owner acceptance pending.
+
+From the repository root on the prepared Windows laptop, run the following with headphones. Wait for the greeting, speak naturally, and press Ctrl+C to finish. Local chat and speech are real. Web search and screen access are simulated, and the camera is disabled.
+
+```powershell
+Set-Location .\assistant
+.\.venv\Scripts\python.exe conversation.py --voice --simulate --backend vulkan --trace
+```
 
 ## Previous build
 
@@ -23,7 +30,7 @@ Typed and spoken turns now share clarification, arithmetic, conversation memory 
 | 5 | Interrupt, correct and continue a spoken conversation across tools | [Backend release candidate](docs/SIX_DAY_PLAN.md#day-5) |
 | 6 | Run the same tasks from an original Windows interface after a clean launch | [Desktop release](docs/SIX_DAY_PLAN.md#day-6) |
 
-## Run the existing prototype
+## Run the previous prototype without simulation
 
 Follow the [setup guide](assistant/README.md#reinstall-the-setup-environment) on a fresh machine. Model weights, the portable runtime, personal data and credentials stay local. From the repository root in PowerShell, run the checks and start a text session.
 
