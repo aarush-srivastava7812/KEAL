@@ -44,8 +44,8 @@ class ReplayTests(unittest.TestCase):
             self.assertEqual(events[names.index("interpretation")]["heard"], text)
             if i == 7:
                 messages = events[names.index("model.input")]["messages"]
-                self.assertTrue(messages[0]["content"].startswith(SYSTEM["content"]))
-                self.assertIn("opencode.ai", messages[0]["content"])
+                # Product names must not inject a canned answer into the prompt.
+                self.assertEqual(messages[0], SYSTEM)
                 self.assertEqual(messages[-1], dict(role="user", content=text))
             if i == 9:
                 self.assertIn("OpenCode", events[names.index("tool.decision")]["query"])

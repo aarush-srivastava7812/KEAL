@@ -1,4 +1,4 @@
-"""Opt-in, bounded, local turn diagnostics. No transcript files or media."""
+"""Opt-in, local turn diagnostics with optional redacted JSONL. No media."""
 
 from collections import deque
 from contextlib import contextmanager, nullcontext
@@ -151,8 +151,9 @@ class _LiveStream(ThreadingTCPServer):
 
 
 @contextmanager
-def tracing(enabled, mode, observer=None):
+def tracing(enabled, mode, observer=None, *, save=False):
     log = None
+
     def sink(record):
         if log:
             log.write(json.dumps(record) + "\n")
@@ -167,15 +168,19 @@ def tracing(enabled, mode, observer=None):
     if enabled:
         stream = _LiveStream()
     with stream.serve() if enabled else nullcontext():
-        if enabled and os.getenv("KEAL_TRACE_FILE"):
-            log = open(os.environ["KEAL_TRACE_FILE"], "x", encoding="utf-8", buffering=1)
-        trace.emit("session.start", mode=mode)
-        try:
-            yield trace
-        finally:
-            trace.emit("session.stop")
-            if log:
-                log.close()
+        path = os.getenv("KEAL_TRACE_FILE") if enabled else None
+        if enabled and save:
+            directory = Path(__file__).resolve().parent / "traces"
+            directory.mkdir(exist_ok=True)
+            path = directory / f"{mode}-{datetime.now():%Y%m%d-%H%M%S}-{trace.session}.jsonl"
+        if path:
+            print(f"Saving local trace with conversation text to {path}", flush=True)
+        with open(path, "x", encoding="utf-8", buffering=1) if path else nullcontext() as log:
+            trace.emit("session.start", mode=mode)
+            try:
+                yield trace
+            finally:
+                trace.emit("session.stop")
 
 
 def watch(timeout=120, write=None):

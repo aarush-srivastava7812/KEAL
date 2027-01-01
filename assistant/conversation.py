@@ -13,7 +13,9 @@ from time import monotonic
 from audio_turns import voice_session
 from diagnostics import quiet, safe_text, tracing
 from memory import Journal, Library, MemoryFailure
+from planner import LocalPlanner, REPLACEMENT, consent_reply, decide
 from retrieval import Reply, retrieve
+from tools_local import Call, Pending, Registry, RequestRef, StaleRun
 from understanding import Intent, fact, interpret, summary
 from setup_check import VISION_MODEL, answer_with_sources, capture_image, ollama_chat
 from voice_turn import inference_options, listener_owner, local_model_server
@@ -62,6 +64,7 @@ class Conversation:
 
     def activate(self, journal):
         self.journal = journal
+        self.context_start = 1
         self.current = None
         self.grants = set()
         self.pending = None
@@ -114,9 +117,7 @@ class Conversation:
         if self.current and self.current.status == "speaking":
             self._update(status, self.current.answer)
 
-    def turn(self, question, *, emit=quiet, voice=False, revise=False):
-        self.result = None
-        heard = question
+    def _prepare(self, question, emit, revise):
         normalized = question.casefold().strip().rstrip(".!?")
         if self.pending and self.current is not self.journal.turns[-1]:
             # A cancelled voice draft may have consumed this prompt.
@@ -137,6 +138,12 @@ class Conversation:
             kind = "request" if intent.action == "chat" else intent.action
             self.current = self.journal.submit(question, kind, revise=revise)
         self.choice = intent.answer if intent.action in ("clarify", "ambiguous") else ""
+        return intent, source, consent
+
+    def turn(self, question, *, emit=quiet, voice=False, revise=False):
+        self.result = None
+        heard = question
+        intent, source, consent = self._prepare(question, emit, revise)
 
         def record(event, **details):
             emit(event, **self.identity, request_number=self.current.number,
@@ -158,7 +165,7 @@ class Conversation:
             record("interpretation", heard=heard, request=intent.text, subject=subject,
                    action=intent.action, evidence=evidence,
                    facts=[dict(subject=k, value=v, turn=n) for k, (v, n) in list(self.facts.items())[-8:]])
-            declined = consent and normalized in DENY
+            declined = consent and intent.action == "deny"
             if declined:
                 record("permission", source=source, status="declined")
                 record("tool.decision", action="deny", source=source)
@@ -175,7 +182,7 @@ class Conversation:
             if declined or not voice:
                 self._update("declined" if declined else "waiting" if self.pending else "completed", answer)
             return answer
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, StaleRun):
             self.interrupt()
             raise
         except MemoryFailure:
@@ -244,7 +251,7 @@ class Conversation:
         if self.image and include_image:
             message["images"] = [self.image]
         items = self.journal.recent(question)
-        selected = {i.number: i for i in items}
+        selected = {i.number: i for i in items if i.number >= self.context_start}
         for number in references:
             selected[number] = self.journal.turns[number - 1]
         for key, (_, number) in self.facts.items():
@@ -265,12 +272,6 @@ class Conversation:
         for m in history:
             m["content"] = (m["content"] or "")[:350]
         messages = ([self.system] if self.system else []) + history[-12:]
-        if self.system and re.search(r"\bOpenCode\b", question, re.I):
-            # Reviewed disambiguation note, separate from user memory and live search.
-            messages[0] = dict(self.system, content=self.system["content"] +
-                               " Product reference from https://opencode.ai/ and its public repository: "
-                               "OpenCode is an open-source AI coding agent with terminal and desktop clients. "
-                               "Limit product claims to these facts unless the user supplied further evidence.")
         if self.current:
             for prior in self.current.prior_questions:
                 messages.append({"role": "user", "content": prior})
@@ -295,6 +296,115 @@ class Conversation:
             self.choice = response
             emit("response.clarification", reason="generic_reply", text=response)
         return response
+
+
+class VoiceHarness(Conversation):
+    """One entry point for the Day 1 voice, typed and replay clients."""
+
+    consent_seconds = 30
+
+    def __init__(self, answer, planner, *, journal=None, model=None, clock=monotonic):
+        self.planner, self.clock = planner, clock
+        system = dict(SYSTEM, content=SYSTEM["content"] +
+                      " You are offline. Never claim you searched, viewed or captured anything. "
+                      "Unless asked for detail, give one spoken sentence under 20 words. No markdown.")
+        super().__init__(answer, system=system, model=model, journal=journal)
+        # Even a future dispatch mistake must not reach a live adapter.
+        self.search = self.capture = None
+
+    def activate(self, journal):
+        super().activate(journal)
+        self.registry = Registry(journal.opening, self.clock)
+        self.focus = ("", ())
+        self.cancelled = lambda: False
+        self.receipt = None
+
+    def _current(self, ref):
+        return (not self.cancelled() and self.current is not None
+                and self.current is self.journal.turns[-1]
+                and self.current.status in ("pending", "waiting")
+                and ref == RequestRef.of(self.journal, self.current))
+
+    def _prepare(self, question, emit, revise):
+        self.receipt = None
+        intent = None
+        journal = self.journal
+        previous = journal.turns[-1] if journal.turns else None
+        if self.pending:
+            pending, self.pending = self.pending, None
+            reply = consent_reply(question)
+            if (not self._current(pending.call.request) or self.clock() >= pending.expires
+                    or pending.call.name != "screen" or pending.call.arguments):
+                status = "expired"
+            elif reply:
+                self._update("pending")
+                action = "screen" if reply == "allow" else "deny"
+                emit("policy", outcome=action, pending_request=self.current.number, **self.identity)
+                return Intent(action, self.current.question), "screen", True
+            else:
+                status = "unconfirmed"
+            emit("permission", source="screen", status=status, **self.identity)
+            self.interrupt()
+            previous = journal.turns[-1]
+            if reply:
+                intent = Intent("clarify", question, answer="That permission request expired. Ask again to continue.")
+            elif re.match(r"^(?:yes|maybe|probably|possibly|i don't know|not sure|i guess|sure)\b", question, re.I):
+                intent = Intent("clarify", question, answer="I didn't get clear approval. The screen request is cancelled.")
+
+        if not intent:
+            intent = decide(question, self.journal.turns, self.focus, self.choice, self.planner, emit)
+        if (self.cancelled() or self.journal is not journal
+                or previous is not (journal.turns[-1] if journal.turns else None)):
+            raise StaleRun()
+        self.choice = intent.subject if intent.action == "topic" else "visual" if intent.action == "visual" else ""
+        kind = "request" if intent.action in ("chat", "fact") else intent.action
+        self.current = self.journal.submit(question, kind, revise=revise)
+        if intent.action == "chat" and REPLACEMENT.match(question):
+            # Keep the journal intact, but don't condition the next answer on a rejected explanation.
+            self.context_start = self.current.number
+        if intent.action in ("chat", "search") and intent.subject:
+            self.focus = (intent.subject, intent.evidence or (self.current.number,))
+        elif intent.action not in ("topic", "clarify"):
+            self.focus = ("", ())
+        emit("policy", outcome=intent.action, request_number=self.current.number,
+             request_revision=self.current.revision, **self.identity)
+        return intent, None, False
+
+    def _dispatch(self, intent, source, just_granted, emit):
+        action = intent.action
+        if action in ("topic", "visual", "clarify", "fact"):
+            emit("tool.decision", action="recall" if action == "fact" else "clarify",
+                 referenced_turns=list(intent.evidence))
+            return intent.answer
+        if action == "camera":
+            emit("tool.decision", action="unavailable", source="camera")
+            return "The camera is disabled in this simulation. No photo was taken."
+        if action not in ("screen", "search"):
+            return super()._dispatch(intent, None, False, emit)
+
+        args = {}
+        if action == "search":
+            args = {"provider": intent.provider, "query": intent.subject}
+        call = Call(RequestRef.of(self.journal, self.current), action, args)
+        tool = self.registry.check(call, self._current)
+        permission = tool.permission
+        if permission and permission not in self.grants:
+            self.pending = Pending(call, self.clock() + self.consent_seconds)
+            emit("tool.decision", action="request_permission", source=permission)
+            emit("permission", source=permission, status="pending", expires_in=self.consent_seconds)
+            return "May I simulate screen access for this session?"
+        if permission and not just_granted:
+            emit("permission", source=permission, status="reused")
+        emit("tool.decision", action=action, arguments=args, referenced_turns=list(intent.evidence))
+        try:
+            receipt = self.registry.invoke(call, self.grants, self._current, emit)
+        except TimeoutError:
+            return f"The simulated {action} timed out. I have no result."
+        if receipt.call != call or not self._current(call.request):
+            raise StaleRun()
+        self.receipt = receipt
+        emit("answer.evidence", ids=[receipt.evidence_id], simulated=True)
+        return receipt.summary
 
 
 def typed_turn(session, question, emit):
@@ -427,8 +537,11 @@ def main():
     online = parser.add_mutually_exclusive_group()
     online.add_argument("--google", action="store_true", help="Enable SerpApi Google queries using configured credits")
     online.add_argument("--offline", action="store_true", help="Disable external searches")
+    online.add_argument("--simulate", action="store_true",
+                        help="Day 1 harness with local model, simulated search and screen, no camera")
     parser.add_argument("--voice", action="store_true", help="Start hands-free microphone mode")
     parser.add_argument("--trace", action="store_true", help="Share sanitized diagnostics with day1.py watch")
+    parser.add_argument("--save-trace", action="store_true", help="Also store a new local trace with conversation text")
     parser.add_argument("--backend", choices=("cpu", "vulkan"), default="cpu")
     parser.add_argument("--port", type=int, help="Loopback Ollama port (CPU 11436, Vulkan 11439)")
     opening = parser.add_mutually_exclusive_group()
@@ -443,7 +556,8 @@ def main():
     if args.resume is not None:
         journal = library.resume(session_id(args.resume))
 
-    with tracing(args.trace, "voice" if args.voice else "text") as trace, ExitStack() as stack:
+    with tracing(args.trace or args.save_trace, "voice" if args.voice else "text",
+                 save=args.save_trace) as trace, ExitStack() as stack:
         runtime = None
 
         def start_model():
@@ -474,7 +588,17 @@ def main():
                 return Reply("Online search is disabled for this run. I can still answer local questions.")
             return retrieve(intent, emit, google=args.google, summarize=summarize)
 
-        session = Conversation(answer, system=SYSTEM, model=args.model, journal=journal, search=search)
+        if args.simulate:
+            start_model()
+            planner = LocalPlanner(port, args.model, args.backend)
+            session = VoiceHarness(answer, planner, model=args.model, journal=journal)
+            print("Day 1 | Local chat | Simulated search and screen | Camera disabled", flush=True)
+            trace.emit("tools.registered", simulated=True, names=list(session.registry.tools))
+            if args.voice:
+                print("Loading local language and speech models. Wait for the greeting.", flush=True)
+                planner.warm(trace.emit)
+        else:
+            session = Conversation(answer, system=SYSTEM, model=args.model, journal=journal, search=search)
         show_active(session, trace)
         if args.voice:
             start_model()

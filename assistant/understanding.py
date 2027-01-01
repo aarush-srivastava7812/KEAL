@@ -15,6 +15,7 @@ class Intent:
     answer: str = ""
     evidence: tuple = ()
     images: bool = False
+    provider: str = ""
 
 
 def clean(text):

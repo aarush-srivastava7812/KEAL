@@ -216,6 +216,7 @@ class VoiceTurns:
         revision = self.revision
         self.committed = monotonic()
         cancelled = Event()
+        draft.cancelled = cancelled.is_set
 
         def work():
             question = self.recognize(data, emit)
@@ -296,11 +297,19 @@ def voice_session(session, trace):
     turns = VoiceTurns(session, trace, lambda data, emit: recognize(model, data, emit),
                        make_speech, play, lambda who, text: print(f"{who}: {safe_text(text)}", flush=True))
     endpoint = Endpoint(turns.begin, turns.commit, busy=lambda: turns.job is not None)
+    armed = Event()
+
+    def receive(*args):
+        # Start the device before the cue. Discard greeting echo and avoid a
+        # second device startup just as the user begins speaking.
+        if armed.is_set():
+            mic.receive(*args)
+
     try:
-        with sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=BLOCK, callback=mic.receive) as stream:
-            stream.stop()
+        with sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=BLOCK, callback=receive):
+            trace.emit("greeting.start")
             play_speech(greeting)
-            stream.start()
+            armed.set()
             trace.emit("mic.open", hz=RATE, block_ms=BLOCK_MS, silence_ms=PAUSE * BLOCK_MS)
             print("Listening. Speak naturally. Use headphones for interruption testing. Press Ctrl+C to exit.", flush=True)
             while True:
