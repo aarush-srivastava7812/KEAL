@@ -3,8 +3,10 @@
 import argparse
 import base64
 from contextlib import ExitStack
+from copy import copy
 import io
 import json
+import os
 import socket
 import re
 import subprocess
@@ -14,10 +16,12 @@ from audio_turns import voice_session
 from diagnostics import quiet, safe_text, tracing
 from memory import Journal, Library, MemoryFailure
 from planner import LocalPlanner, REPLACEMENT, consent_reply, decide
+from research import Research, Result
+from research_dialogue import ResearchDialogue
 from retrieval import Reply, retrieve
 from tools_local import Call, Pending, Registry, RequestRef, StaleRun
 from understanding import Intent, fact, interpret, summary
-from setup_check import VISION_MODEL, answer_with_sources, capture_image, ollama_chat
+from setup_check import TruncatedReply, VISION_MODEL, answer_with_sources, capture_image, ollama_chat
 from voice_turn import inference_options, listener_owner, local_model_server
 
 
@@ -284,10 +288,14 @@ class Conversation:
         def first():
             emit("model.first_token", elapsed_ms=round((monotonic() - start) * 1000))
 
-        if self.model:
-            response = self.answer(messages, first_token=first)
-        else:
-            response = self.answer(messages)
+        try:
+            if self.model:
+                response = self.answer(messages, first_token=first)
+            else:
+                response = self.answer(messages)
+        except TruncatedReply:
+            emit("model.truncated", model=self.model)
+            return "I reached the answer length limit. Which part should I explain first?"
         emit("model.output", text=response, elapsed_ms=round((monotonic() - start) * 1000))
         if vague_reply(response) or response.strip() == "[unfinished]":
             response = clarification(question)
@@ -299,12 +307,13 @@ class Conversation:
 
 
 class VoiceHarness(Conversation):
-    """One entry point for the Day 1 voice, typed and replay clients."""
+    """One entry point for voice, typed input and replay, with optional live research."""
 
     consent_seconds = 30
 
-    def __init__(self, answer, planner, *, journal=None, model=None, clock=monotonic):
+    def __init__(self, answer, planner, *, journal=None, model=None, clock=monotonic, research=None):
         self.planner, self.clock = planner, clock
+        self.research = research
         system = dict(SYSTEM, content=SYSTEM["content"] +
                       " You are offline. Never claim you searched, viewed or captured anything. "
                       "Unless asked for detail, give one spoken sentence under 20 words. No markdown.")
@@ -315,9 +324,19 @@ class VoiceHarness(Conversation):
     def activate(self, journal):
         super().activate(journal)
         self.registry = Registry(journal.opening, self.clock)
-        self.focus = ("", ())
+        self.web = ResearchDialogue(journal, self.clock) if self.research else None
+        if self.web:
+            self.registry.tools["search"] = self.research.tool()
+        self.focus = self.web.focus if self.web else ("", ())
         self.cancelled = lambda: False
         self.receipt = None
+
+    def _update(self, status, answer=None):
+        if self.web and status == "completed":
+            data = self.web.snapshot(self.current, self.focus)
+            self.current = self.journal.update(self.current, status, answer, research=data)
+        else:
+            super()._update(status, answer)
 
     def _current(self, ref):
         return (not self.cancelled() and self.current is not None
@@ -327,6 +346,7 @@ class VoiceHarness(Conversation):
 
     def _prepare(self, question, emit, revise):
         self.receipt = None
+        self.web = copy(self.web)
         intent = None
         journal = self.journal
         previous = journal.turns[-1] if journal.turns else None
@@ -352,7 +372,8 @@ class VoiceHarness(Conversation):
                 intent = Intent("clarify", question, answer="I didn't get clear approval. The screen request is cancelled.")
 
         if not intent:
-            intent = decide(question, self.journal.turns, self.focus, self.choice, self.planner, emit)
+            route = self.web.plan if self.web else decide
+            intent = route(question, self.journal.turns, self.focus, self.choice, self.planner, emit)
         if (self.cancelled() or self.journal is not journal
                 or previous is not (journal.turns[-1] if journal.turns else None)):
             raise StaleRun()
@@ -363,8 +384,10 @@ class VoiceHarness(Conversation):
             # Keep the journal intact, but don't condition the next answer on a rejected explanation.
             self.context_start = self.current.number
         if intent.action in ("chat", "search") and intent.subject:
+            if self.web and self.web.last and intent.action == "chat" and intent.subject.casefold() != self.web.last[0].casefold():
+                self.web.last = None
             self.focus = (intent.subject, intent.evidence or (self.current.number,))
-        elif intent.action not in ("topic", "clarify"):
+        elif intent.action not in ("topic", "clarify", "sources", "first", "second", "table", "reverse", "decline"):
             self.focus = ("", ())
         emit("policy", outcome=intent.action, request_number=self.current.number,
              request_revision=self.current.revision, **self.identity)
@@ -372,6 +395,15 @@ class VoiceHarness(Conversation):
 
     def _dispatch(self, intent, source, just_granted, emit):
         action = intent.action
+        if self.web and action == "chat" and intent.answer:
+            emit("tool.decision", action="chat", clarification="meaning")
+            return intent.answer
+        if self.web and action in ("sources", "first", "second", "table", "reverse"):
+            self.result = self.web.reference(action, emit)
+            return self.result.text
+        if self.web and action == "decline":
+            emit("tool.decision", action=action)
+            return intent.answer
         if action in ("topic", "visual", "clarify", "fact"):
             emit("tool.decision", action="recall" if action == "fact" else "clarify",
                  referenced_turns=list(intent.evidence))
@@ -385,6 +417,8 @@ class VoiceHarness(Conversation):
         args = {}
         if action == "search":
             args = {"provider": intent.provider, "query": intent.subject}
+            if self.web:
+                args["mode"] = intent.mode
         call = Call(RequestRef.of(self.journal, self.current), action, args)
         tool = self.registry.check(call, self._current)
         permission = tool.permission
@@ -399,10 +433,19 @@ class VoiceHarness(Conversation):
         try:
             receipt = self.registry.invoke(call, self.grants, self._current, emit)
         except TimeoutError:
+            if self.web and action == "search":
+                result = Result("error", Reply("That search timed out. Say retry or choose another topic."))
+                self.result = self.web.accept(intent, self.current.number, result, emit)
+                return self.result.text
             return f"The simulated {action} timed out. I have no result."
         if receipt.call != call or not self._current(call.request):
             raise StaleRun()
         self.receipt = receipt
+        if self.web and action == "search":
+            self.result = self.web.accept(intent, self.current.number, receipt.data, emit)
+            emit("answer.evidence", ids=[s["id"] for s in self.result.sources + self.result.images],
+                 receipt=receipt.evidence_id, simulated=False)
+            return self.result.text
         emit("answer.evidence", ids=[receipt.evidence_id], simulated=True)
         return receipt.summary
 
@@ -540,6 +583,7 @@ def main():
     online.add_argument("--simulate", action="store_true",
                         help="Day 1 harness with local model, simulated search and screen, no camera")
     parser.add_argument("--voice", action="store_true", help="Start hands-free microphone mode")
+    parser.add_argument("--research", action="store_true", help="Day 2 live web with simulated screen and disabled camera")
     parser.add_argument("--trace", action="store_true", help="Share sanitized diagnostics with day1.py watch")
     parser.add_argument("--save-trace", action="store_true", help="Also store a new local trace with conversation text")
     parser.add_argument("--backend", choices=("cpu", "vulkan"), default="cpu")
@@ -548,6 +592,8 @@ def main():
     opening.add_argument("--new", metavar="NAME", help="Create a locally saved conversation")
     opening.add_argument("--resume", metavar="ID", help="Reopen a saved conversation by ID")
     args = parser.parse_args()
+    if args.research and args.simulate:
+        parser.error("--research and --simulate are separate modes.")
     port = args.port or (11439 if args.backend == "vulkan" else 11436)
     library = Library()
     journal = Journal()
@@ -579,6 +625,9 @@ def main():
         def summarize(query, sources, images, emit):
             start_model()
             request = f"Summarize {query} in two short sentences, citing each relevant source."
+            if args.research:
+                request = (f"Topic: {query}. Select one short sentence copied exactly from the best source. "
+                           "Only cite that source. Do not add facts or generate a table.")
             return answer_with_sources(port, args.model, request, sources, images, emit=emit,
                                        options=inference_options(args.backend))
 
@@ -588,12 +637,19 @@ def main():
                 return Reply("Online search is disabled for this run. I can still answer local questions.")
             return retrieve(intent, emit, google=args.google, summarize=summarize)
 
-        if args.simulate:
+        if args.simulate or args.research:
             start_model()
             planner = LocalPlanner(port, args.model, args.backend)
-            session = VoiceHarness(answer, planner, model=args.model, journal=journal)
-            print("Day 1 | Local chat | Simulated search and screen | Camera disabled", flush=True)
-            trace.emit("tools.registered", simulated=True, names=list(session.registry.tools))
+            research = None
+            if args.research:
+                google = args.google and bool(os.getenv("SERPAPI_API_KEY"))
+                research = Research(google=google, offline=args.offline, summarize=summarize)
+                scope = "offline" if args.offline else "live free web" + (" and Google via SerpApi" if google else "")
+                print(f"Day 2 | {scope} | Simulated screen | Camera disabled", flush=True)
+            else:
+                print("Day 1 | Local chat | Simulated search and screen | Camera disabled", flush=True)
+            session = VoiceHarness(answer, planner, model=args.model, journal=journal, research=research)
+            trace.emit("tools.registered", simulated={k:v.simulated for k,v in session.registry.tools.items()})
             if args.voice:
                 print("Loading local language and speech models. Wait for the greeting.", flush=True)
                 planner.warm(trace.emit)

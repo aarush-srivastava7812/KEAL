@@ -7,6 +7,7 @@ from decimal import Decimal
 from html import unescape
 from http.client import HTTPException
 import json
+from ipaddress import ip_address
 import os
 import re
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -38,7 +39,8 @@ class Reply:
         for item in self.sources:
             lines.append(f'[{item["id"]}] {item["title"]}  {item["url"]}')
         for item in self.images:
-            lines.append(f'Image: {item["title"]}  {item["url"]}\nThumbnail: {item["thumbnail"]}')
+            ref = f'[{item["id"]}] ' if "id" in item else ""
+            lines.append(f'{ref}Image: {item["title"]}  {item["url"]}\nThumbnail: {item["thumbnail"]}')
         for item in self.searches:
             lines.append(f'{item["provider"]} | {item["query"]} | {item["time"]} | {item["status"]}')
         return "\n".join(lines)
@@ -55,18 +57,21 @@ def valid_link(value):
                 or not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", host)
                 or host.endswith((".localhost", ".local", ".internal"))):
             return False
-        return True
+        try:
+            return ip_address(host).is_global
+        except ValueError:
+            return not re.fullmatch(r"(?:0x[0-9a-f]+|[0-9]+)(?:\.(?:0x[0-9a-f]+|[0-9]+))*", host)
     except ValueError:
         return False
 
 
-def read(url):
+def read(url, *, limit=2_000_000):
     req = Request(url, headers={"User-Agent": "KEAL/0.2 (https://github.com/aarush-srivastava7812/KEAL)"})
     with build_opener(NoRedirects()).open(req, timeout=8) as res:
         if res.status != 200:
             raise RuntimeError("unavailable")
-        data = res.read(2_000_001)
-        if len(data) > 2_000_000:
+        data = res.read(limit + 1)
+        if len(data) > limit:
             raise ValueError("oversized")
         return data.decode("utf-8", "replace")
 

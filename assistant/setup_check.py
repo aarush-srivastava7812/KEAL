@@ -36,7 +36,10 @@ def request_json(service, url, payload=None, *, timeout=25, local=False):
     handlers = [NoRedirects(), ProxyHandler({})] if local else [NoRedirects()]
     try:
         with build_opener(*handlers).open(Request(url, data, headers), timeout=timeout) as response:
-            result = json.load(response)
+            data = response.read(4_000_001)
+            if len(data) > 4_000_000:
+                raise RuntimeError(f"{service} response exceeded the size limit.")
+            result = json.loads(data)
     except HTTPError as exc:
         raise RuntimeError(f"{service} returned HTTP {exc.code}.") from None
     except (URLError, TimeoutError, ValueError):
@@ -75,7 +78,10 @@ def search_items(result, *, images=False):
                 selected.append({"title": title, "url": link, "thumbnail": thumbnail})
         else:
             snippet = item.get("snippet")
-            selected.append({"title": title, "url": link, "snippet": unescape(snippet) if isinstance(snippet, str) else ""})
+            row = {"title": title, "url": link, "snippet": unescape(snippet) if isinstance(snippet, str) else ""}
+            if isinstance(item.get("date"), str):
+                row["date"] = item["date"]
+            selected.append(row)
     return selected[:3 if images else 5]
 
 
@@ -86,6 +92,10 @@ def google_search(query, *, images=False):
     query_args = urlencode({"engine": "google_images" if images else "google", "q": query, "api_key": key})
     response = request_json("SerpApi", f"https://serpapi.com/search.json?{query_args}")
     return search_items(response, images=images)
+
+
+class TruncatedReply(RuntimeError):
+    """A model hit its token budget without finishing."""
 
 
 def _stream_reply(url, payload, first_token, timeout):
@@ -103,6 +113,8 @@ def _stream_reply(url, payload, first_token, timeout):
                         first_token()
                     pieces.append(content)
                 if chunk.get("done"):
+                    if chunk.get("done_reason") == "length":
+                        raise TruncatedReply("The local model reached its token limit.")
                     return "".join(pieces).strip()
     except HTTPError as exc:
         raise RuntimeError(f"Local Ollama returned HTTP {exc.code}.") from None
@@ -115,6 +127,8 @@ def ollama_chat(port, model, messages, *, structured=False, max_tokens=480, firs
                 timeout=90, options=None):
     payload = {"model": model, "messages": messages, "stream": False,
                "options": {"temperature": 0, "num_ctx": 4096, "num_predict": max_tokens, **(options or {})}}
+    if model.startswith("qwen3:"):
+        payload["think"] = False
     if structured:
         payload["format"] = structured if isinstance(structured, dict) else "json"
     url = f"http://127.0.0.1:{port}/api/chat"
@@ -123,6 +137,8 @@ def ollama_chat(port, model, messages, *, structured=False, max_tokens=480, firs
         message = _stream_reply(url, payload, first_token, timeout)
     else:
         result = request_json("local Ollama", url, payload, timeout=timeout, local=True)
+        if result.get("done_reason") == "length":
+            raise TruncatedReply("The local model reached its token limit.")
         message = result.get("message", {}).get("content", "").strip()
     if not message:
         raise RuntimeError("The local model returned an empty answer.")

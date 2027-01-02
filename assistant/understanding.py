@@ -16,6 +16,7 @@ class Intent:
     evidence: tuple = ()
     images: bool = False
     provider: str = ""
+    mode: str = "web"
 
 
 def clean(text):

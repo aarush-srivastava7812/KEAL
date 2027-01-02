@@ -47,6 +47,7 @@ class Turn:
     status: str = "pending"
     answer: str | None = None
     prior_questions: tuple[str, ...] = ()
+    research: str | None = None
 
 
 class Library:
@@ -152,6 +153,13 @@ class Library:
                     superseded.clear()
             if superseded:
                 raise MemoryFailure("The saved conversation has an inconsistent turn sequence.")
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='research'").fetchone():
+                for item in db.execute("SELECT number,revision,payload FROM research WHERE conversation=?",
+                                       (identifier,)):
+                    index = item["number"] - 1
+                    turn = journal.turns[index]
+                    if turn.status == "completed" and turn.revision == item["revision"]:
+                        journal.turns[index] = replace(turn, research=item["payload"])
         journal.library, journal.id, journal.name = self, identifier, row["name"]
         return journal
 
@@ -190,6 +198,15 @@ class Library:
                      previous.revision, previous.status))
                 if not updated.rowcount:
                     raise MemoryFailure("Turn changed while saving. Resume the conversation to reload.")
+                if entry.status == "completed" and entry.research:
+                    # Optional extension for existing v1 databases. Commit the answer
+                    # and its evidence atomically, never a waiting grant or voice draft.
+                    db.execute("""CREATE TABLE IF NOT EXISTS research (
+                        conversation INTEGER, number INTEGER, revision INTEGER, payload TEXT NOT NULL,
+                        PRIMARY KEY (conversation,number,revision),
+                        FOREIGN KEY (conversation,number,revision) REFERENCES turns ON DELETE CASCADE)""")
+                    db.execute("INSERT INTO research VALUES(?,?,?,?)",
+                               (journal.id, entry.number, entry.revision, entry.research))
                 if not revising:
                     return
             db.execute("""INSERT INTO turns(conversation,number,revision,question,kind,status)
@@ -224,7 +241,7 @@ class Journal:
             self.turns.append(entry)
         return entry
 
-    def update(self, entry, status, answer=None):
+    def update(self, entry, status, answer=None, *, research=None):
         # Identity prevents a late result from overwriting a newer revision or a terminal state.
         if not self.turns or self.turns[-1] is not entry:
             raise MemoryFailure("Stale turn. The newer conversation state was preserved.")
@@ -234,7 +251,8 @@ class Journal:
             # The journal already contains the source rows. Storing the formatted
             # transcript recursively would double its size with every request.
             answer = f"Returned {entry.number - 1} earlier requests."
-        changed = replace(entry, status=status, answer=safe_text(answer) if answer is not None else None)
+        changed = replace(entry, status=status, answer=safe_text(answer) if answer is not None else None,
+                          research=research if status == "completed" else None)
         if self.library:
             self.library.save(self, changed, entry)
         self.turns[-1] = changed

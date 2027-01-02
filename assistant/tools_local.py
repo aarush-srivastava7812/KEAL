@@ -1,4 +1,4 @@
-"""Day 1 tool boundary. This registry has no network, camera or display adapters."""
+"""Scoped tool registry. Simulations are the default, live adapters require registration."""
 
 from collections import Counter
 from collections.abc import Callable
@@ -33,18 +33,26 @@ class Pending:
 
 
 @dataclass(frozen=True)
+class Output:
+    summary: str
+    data: object = None
+
+
+@dataclass(frozen=True)
 class Receipt:
     call: Call
     evidence_id: str
     summary: str
+    data: object = None
 
 
 @dataclass(frozen=True)
 class Tool:
     permission: str | None
     schema: dict
-    execute: Callable[..., str]
+    execute: Callable[..., str | Output]
     timeout: float = 2.0
+    simulated: bool = True
 
     def validate(self, arguments):
         if not isinstance(arguments, dict) or self.schema.keys() != arguments.keys():
@@ -100,19 +108,25 @@ class Registry:
         self.counts[call.name] += 1
         count = self.counts[call.name]
         start = self.clock()
-        emit("tool.call", name=call.name, arguments=call.arguments, simulated=True, count=count)
+        emit("tool.call", name=call.name, arguments=call.arguments, simulated=tool.simulated, count=count)
         pool = ThreadPoolExecutor(max_workers=1)
         try:
-            future = pool.submit(tool.execute, **call.arguments)
-            summary = future.result(timeout=tool.timeout)
+            def active():
+                return self.clock() - start < tool.timeout and current(call.request)
+
+            context = {} if tool.simulated else dict(active=active, emit=emit)
+            future = pool.submit(tool.execute, **call.arguments, **context)
+            value = future.result(timeout=tool.timeout)
+            result = value if isinstance(value, Output) else Output(value)
+            summary = result.summary
             self.check(call, current)
             elapsed = self.clock() - start
             if elapsed >= tool.timeout:
                 raise TimeoutError()
             if not isinstance(summary, str) or not summary.strip():
                 raise ValueError("Empty tool result")
-            receipt = Receipt(call, f"{self.opening}/{call.name}/{count}", summary)
-            emit("tool.result", name=call.name, simulated=True, evidence_id=receipt.evidence_id,
+            receipt = Receipt(call, f"{self.opening}/{call.name}/{count}", summary, result.data)
+            emit("tool.result", name=call.name, simulated=tool.simulated, evidence_id=receipt.evidence_id,
                  elapsed_ms=round(elapsed * 1000), summary=summary)
             return receipt
         except Exception as exc:
