@@ -17,7 +17,7 @@ The earlier D1-RC3 memory work still needs owner acceptance. D2-RC1 passed 79 au
 | Tue 5 Jan | 5 · Real-time backend | Interruption, latency, recovery and backend acceptance candidate |
 | Wed 6 Jan | 6 · Windows product | Original desktop experience, packaged launch and comparative demo |
 
-**Scheduling rule.** Pass 2 Day 1 implementation is ready for [live voice testing](PASS2_DAY1.md). Owner acceptance is pending. If it runs late, carry unfinished items ahead of dependent work and report schedule risk. Never convert a deadline into acceptance. Keep five backend stages. Desktop implementation requires owner acceptance of the integrated backend and closure of earlier required failures.
+**Scheduling rule.** Pass 2 Days 1 and 2 are ready for a [combined voice trial](PASS2_DAY2.md). Both owner decisions and a successful live Google request remain open. If acceptance runs late, carry unfinished items ahead of dependent work and report schedule risk. Never convert a deadline into acceptance. Keep five backend stages. Desktop implementation requires owner acceptance of the integrated backend and closure of earlier required failures.
 
 **Voice acceptance every day.** Deliver a single voice launch command and live trace. Exercise the day's tasks through speech input and spoken replies, including an unscripted follow-up. Typed tests and recorded audio help isolate failures. Neither substitutes for owner microphone testing. A broken voice path keeps the milestone open.
 
@@ -41,17 +41,17 @@ The earlier D1-RC3 memory work still needs owner acceptance. D2-RC1 passed 79 au
 
 ## Day 2
 
-**2 Jan · Intelligence and web evidence · high.** Depends on the Day 1 controller.
+**2 Jan · Intelligence and web evidence.** [P2-D2-RC1 verification](PASS2_DAY2.md#developer-evidence) uses the Day 1 controller. The checks below cover implementation. A live Google result remains blocked by the absent key. Day 1 and Day 2 microphone acceptance is pending.
 
-- [ ] **P2-D2.1** Freeze 30 development and 30 held-out multi-turn cases before tuning. Balance direct tasks, embedded requests, corrections, unresolved references, provider failures and no-tool negatives. Include unfamiliar names, negation, quotations, repeated requests and estimates requiring units.
-- [ ] **P2-D2.2** Compare existing routing with structured local proposals on identical inputs. Evaluate the 4B candidate if it fits. Preserve user wording, spelled names and active topic. Validate arguments. Ask one targeted question when needed. After two unresolved attempts offer explicit choices or text correction. Never repeat a generic refusal.
-- [ ] **P2-D2.3** Implement live search, bounded reading and calculation adapters. Distinguish Google via configured SerpApi, free providers, offline and unavailable. Require agreement before substituting a different provider for an explicit Google request. Handle quota, timeout, malformed results, duplicates, stale dates and instructions embedded in pages.
-- [ ] **P2-D2.4** Return supporting links, actual provider, concise speech text, optional table and referenced images. Keep numerical comparisons reproducible. Use source IDs and refuse unsupported conclusions. Detect token-limit truncation. Retain corrected topic and source references across turns and saved sessions.
-- [ ] **P2-D2.5** Compare blind task success, tool precision/recall, argument correctness, clarification rate, peak memory and timing. Inspect ten live questions against sources. Repeat ten difficult cases three times. Publish failures and model choice.
+- [x] **P2-D2.1** Freeze 30 development and 30 held-out multi-turn cases before tuning. Balance direct tasks, embedded requests, corrections, unresolved references, provider failures and no-tool negatives. Include unfamiliar names, negation, quotations, repeated requests and estimates requiring units.
+- [x] **P2-D2.2** Compare existing routing with structured local proposals on identical inputs. Evaluate the 4B candidate if it fits. Preserve user wording, spelled names and active topic. Validate arguments. Ask one targeted question when needed. After two unresolved attempts offer explicit choices or text correction. Never repeat a generic refusal.
+- [x] **P2-D2.3** Implement live search, bounded reading and calculation adapters. Distinguish Google via configured SerpApi, free providers, offline and unavailable. Require agreement before substituting a different provider for an explicit Google request. Handle quota, timeout, malformed results, duplicates, stale dates and instructions embedded in pages.
+- [x] **P2-D2.4** Return supporting links, actual provider, concise speech text, optional table and referenced images. Keep numerical comparisons reproducible. Use source IDs and refuse unsupported conclusions. Detect token-limit truncation. Retain corrected topic and source references across turns and saved sessions.
+- [x] **P2-D2.5** Compare blind task success, tool precision/recall, argument correctness, clarification rate, peak memory and timing. Inspect ten live questions against sources. Repeat ten difficult cases three times. Publish failures and model choice.
 
 **Exit.** At least 27/30 blind tasks and 9/10 repeated cases on all three attempts. All three old explicit search forms routed correctly, zero invented citations or forbidden calls. At least 9/10 live answers supported. Live Google requires its own successful run or remains blocked. No special cases for test names.
 
-> Start Pass 2 Day 2. Complete P2-D2.1–D2.5, compare models and prove corrected follow-ups and source-backed answers on unseen questions.
+> Run the combined voice trial and record separate verdicts for 1A–1D and 2A–2C. Keep the live Google check blocked until it returns verifiable results through SerpApi.
 
 ## Day 3
 

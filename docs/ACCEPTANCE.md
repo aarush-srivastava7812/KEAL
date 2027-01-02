@@ -2,12 +2,12 @@
 
 [Plan](SIX_DAY_PLAN.md) · [Research](HARNESS_RESEARCH.md) · [Archived first-pass cards](FIRST_PASS_ACCEPTANCE.md)
 
-**1 January 2027.** [P2-D1-RC1](PASS2_DAY1.md) is ready for owner voice testing. Previous D1-RC3 memory acceptance is pending. Previous D2-RC1 has live routing and permission failures despite automated checks. Live Google was blocked by a missing SerpApi key. Keep each dependency visible until retested.
+**2 January 2027.** The owner deferred Day 1 and requested a [combined voice trial](PASS2_DAY2.md). Both decisions remain pending. Previous D1-RC3 memory acceptance is open. The previous D2-RC1 failed live routing and permission checks. Live Google is blocked by a missing SerpApi key. A working free provider cannot close that check.
 
 | Day and date | Candidate | Developer evidence | Owner verdict | Open prerequisite |
 |---|---|---|---|---|
 | 1 · Jan 1 | [806962e](PASS2_DAY1.md) | [98 tests, 12 control and 12 local-model scenarios, 13 generated voice checks](PASS2_DAY1.md#developer-evidence) | Pending | Real microphone, speaker and owner cases 1A–1D |
-| 2 · Jan 2 | — | Pending | Pending | Controller, Google provider |
+| 2 · Jan 2 | [db786e0](PASS2_DAY2.md) | [124 tests, 30/30 reserved dialogues, 10/10 repeated, 10/10 live free-provider checks](PASS2_DAY2.md#developer-evidence) | Pending | Day 1 voice verdict, 2A–2C and live Google |
 | 3 · Jan 3 | — | Pending | Pending | Permission continuation |
 | 4 · Jan 4 | — | Pending | Pending | Earlier voice tasks verified |
 | 5 · Jan 5 | — | Pending | Pending | Earlier gates and real devices |
@@ -25,6 +25,8 @@
 - **1D** Ask any simple question and follow up in your own words without restarting or waiting for a beep. Verify both answers are audible and the trace matches your words and the inferred task.
 
 ## Day 2
+
+[Launch, trace, troubleshooting and saved evidence](PASS2_DAY2.md#start-speaking). Use `--research`. Keep 2A's live Google result separate from its provider-choice and free-search results. No live capture in this build.
 
 - **2A** Start with a homophone, correct it by spelling a product, then ask “Could you do a Google search about that?” Confirm subject and provider. If unavailable, expect a precise block and a choice. Test a free search separately.
 - **2B** Open two returned links and check that the answer follows from them. Ask for a comparison table and reverse the order. Verify values and units.

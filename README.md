@@ -6,14 +6,16 @@ KEAL is a Windows voice and vision assistant in development. The goal for Day 6 
 
 ## Pass 2 · January 1–6, 2027
 
-[Day 1 voice trial and evidence](docs/PASS2_DAY1.md) · [Research and failure analysis](docs/HARNESS_RESEARCH.md) · Owner acceptance pending.
+[Combined Day 1 and Day 2 voice trial](docs/PASS2_DAY2.md) · [Day 1 simulation](docs/PASS2_DAY1.md) · [Research and failure analysis](docs/HARNESS_RESEARCH.md) · Both owner decisions are pending.
 
-From the repository root on the prepared Windows laptop, run the following with headphones. Wait for the greeting, speak naturally, and press Ctrl+C to finish. Local chat and speech are real. Web search and screen access are simulated, and the camera is disabled.
+From the repository root on the prepared Windows laptop, run the following with headphones. Wait for the greeting, speak naturally, and press Ctrl+C to finish. Speech and chat run locally. Research sends public queries to free providers and returns supporting links. Screen access is simulated and the camera is disabled.
 
 ```powershell
 Set-Location .\assistant
-.\.venv\Scripts\python.exe conversation.py --voice --simulate --backend vulkan --trace
+.\.venv\Scripts\python.exe conversation.py --voice --research --backend vulkan --trace
 ```
+
+Keep `--research` for Day 2. Add `--offline` to suppress all web traffic or replace `--research` with `--simulate` for the original Day 1 checks. Google via SerpApi is optional and remains unverified without a key. Explicit Google requests require agreement before switching to free search. Use only harmless test data with diagnostic traces.
 
 ## Previous build
 
