@@ -120,7 +120,7 @@ def article(row):
 
 def first_sentence(value, limit=320):
     # Avoid reading pronunciation guides and parenthetical biographical dates.
-    text = re.sub(r"\s+\([^()]{1,125}\)(?=[ ,])", "", value.strip())
+    text = re.sub(r"\s+\([^()]{0,125}\)(?=[ ,])", "", value.strip())
     first = re.split(r"(?<=[.?!])\s+(?=[A-Z0-9])", text, maxsplit=1)[0]
     if len(first) <= limit:
         return first

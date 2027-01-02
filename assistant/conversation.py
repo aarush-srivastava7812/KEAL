@@ -396,7 +396,7 @@ class VoiceHarness(Conversation):
     def _dispatch(self, intent, source, just_granted, emit):
         action = intent.action
         if self.web and action == "chat" and intent.answer:
-            emit("tool.decision", action="chat", clarification="meaning")
+            emit("tool.decision", action="chat", clarification="meaning" if intent.answer.endswith("?") else None)
             return intent.answer
         if self.web and action in ("sources", "first", "second", "table", "reverse"):
             self.result = self.web.reference(action, emit)

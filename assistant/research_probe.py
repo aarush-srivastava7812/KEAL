@@ -83,10 +83,15 @@ def speech(c):
         ("Please do a Google search for photosynthesis.", "free search"),
         ("Yes please.", "energy|light|plants|photosynthesis"),
         ("Show me the sources.", "references"),
-        ("Can I see a table?", "energy|light|plants|photosynthesis"),
+        ("Can I see a table?", "table"),
         ("Convert three kilometers to meters.", "3000|3,000"),
         ("Search the web.", "topic"),
         ("Never mind.", "cancel"),
+        ("What is thirty two times three?", r"^96$"),
+        ("Add four to that.", r"^100$"),
+        ("I meant Codex, spelled C O D E X, in AI.", "use CODEX in AI"),
+        ("Please do a Google search about that.", "free search for CODEX in AI"),
+        ("No thanks.", "cancel"),
     )
 
     def sink(wav):

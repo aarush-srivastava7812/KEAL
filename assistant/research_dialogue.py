@@ -55,6 +55,8 @@ def normalize_topic(text, previous=""):
         prefix = re.sub(r"\b(?:spelled|spelling|spell it|that's|that is)\b[ ,:]*$", "",
                         value[:spelling.start()], flags=re.I).strip(" ,.")
         suffix = value[spelling.end():].strip(" ,.")
+        suffix = re.sub(r"\b(?:[A-Z][ .-]+)+[A-Z]\b",
+                        lambda m: re.sub("[^A-Z]", "", m[0]), suffix)
         if suffix and not re.match(r"(?:and |please |do |search )", suffix, re.I):
             return f"{name} {suffix}"
         for prior in (prefix, previous):
@@ -225,7 +227,9 @@ class ResearchDialogue:
                 if len(topic.split()) == 1:
                     # Spelling fixes the transcription but may not resolve the meaning.
                     return replace(intent, subject=topic, answer=f"I heard {topic}. Which field do you mean?")
-                intent = replace(intent, subject=topic, text=f"Explain {topic} in one sentence.")
+                # A spelling correction by itself supplies context. It gives no
+                # evidence for a definition and does not authorize a lookup.
+                return replace(intent, subject=topic, text=topic, answer=f"I'll use {topic}.")
         if intent.action == "chat" and focus[0] and re.fullmatch(r"in (?:the )?[\w -]{2,45}", q):
             topic = f"{focus[0]} {stripped(text)}"
             return replace(intent, subject=topic, text=f"Explain {topic} in one sentence.", evidence=focus[1])
@@ -260,5 +264,8 @@ class ResearchDialogue:
             if action == "reverse":
                 table = dict(table, rows=table["rows"][::-1])
                 self.last = (*self.last[:3], replace(old, table=table), number)
-            return Reply(old.spoken_answer, old.text, old.sources, table, old.images)
+            spoken = ("I've reversed the row order." if action == "reverse" else
+                      f"The table has {len(table['rows'])} source rows." if len(table["rows"]) != 1 else
+                      "The table shows the one source I found.")
+            return Reply(spoken, old.text, old.sources, table, old.images)
         return Reply("Here are the references from the previous search.", sources=old.sources, images=old.images)

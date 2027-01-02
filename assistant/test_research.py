@@ -80,6 +80,23 @@ class Dialogue(unittest.TestCase):
         self.ask("Search for that.")
         self.assertEqual(self.fetch.calls[-1][1], "glaciers")
 
+    def test_spoken_initials_are_confirmed_without_a_made_up_definition(self):
+        for name, field in [("Tensor", "ML"), ("Codec", "VR"), ("Zenith", "GIS")]:
+            spelling = "-".join(name.upper())
+            correction = f"I meant {name}, spelled {spelling} in {'-'.join(field)}."
+            topic = f"{name.upper()} in {field}"
+            self.assertEqual(self.ask(correction), f"I'll use {topic}.")
+            self.assertIn(topic, self.ask("Please do a Google search about that."))
+            self.ask("No, thanks.")
+        self.assertFalse(self.fetch.calls)
+
+    def test_arithmetic_accepts_spoken_cardinals_without_changing_topics(self):
+        self.assertEqual(self.ask("What is thirty-two times three?"), "96")
+        self.assertEqual(self.ask("Add four to that."), "100")
+        self.assertEqual(self.ask("Divide that by twenty five."), "4")
+        self.ask("Look up One Direction.")
+        self.assertEqual(self.fetch.calls[-1][1], "One Direction")
+
     def test_google_image_request_needs_agreement_and_id(self):
         self.assertIn("free search", self.ask("Show a picture of cranes on Google."))
         self.assertFalse(self.fetch.calls)
@@ -162,6 +179,8 @@ class Dialogue(unittest.TestCase):
         self.assertTrue(self.c.result.sources and self.c.result.images)
         count = len(self.fetch.calls)
         self.ask("Show me a table.")
+        self.assertIn("table", self.c.result.spoken_answer)
+        self.assertNotIn("volume", self.c.result.spoken_answer)
         before = self.c.result.table["rows"]
         self.ask("Now reverse the order.")
         self.assertEqual(before[::-1], self.c.result.table["rows"])

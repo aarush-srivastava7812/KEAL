@@ -67,9 +67,25 @@ def correction(text):
     return None
 
 
+_CARDINALS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+              "fourteen fifteen sixteen seventeen eighteen nineteen").split()
+_NUMBERS = {word: i for i, word in enumerate(_CARDINALS)}
+for i, tens in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2):
+    _NUMBERS[tens] = i * 10
+    for j, digit in enumerate(_CARDINALS[1:10], 1):
+        _NUMBERS[tens + " " + digit] = i * 10 + j
+_NUMBER_WORDS = re.compile(r"\b(?:" + "|".join(sorted(_NUMBERS, key=len, reverse=True)).replace(" ", "[ -]") + r")\b")
+
+
+def numeric_words(text):
+    """Convert small English cardinals only inside a candidate calculation."""
+    return _NUMBER_WORDS.sub(lambda m: str(_NUMBERS[m[0].replace("-", " ")]), text)
+
+
 def arithmetic(text, turns):
     q = re.sub(r"^(?:please |now |then |calculate |what(?:'s| is) |give me )+", "", text.casefold())
     q = re.split(r"[,!.? ]+(?:give|only|just|answer) ", q)[0].rstrip(" ?!.")
+    q = numeric_words(q)
     num = r"(-?\d{1,12}(?:\.\d{1,8})?)"
     ops = r"(\+|-|\*|/|×|÷|plus|minus|times|multiplied by|divided by)"
     m = re.fullmatch(num + r"\s*" + ops + r"\s*" + num, q)

@@ -4,7 +4,7 @@ from functools import lru_cache
 import re
 
 from retrieval import plain, read
-from understanding import Intent
+from understanding import Intent, numeric_words
 
 
 # Ratios to a common unit within each dimension. Preserve case for the spoken label.
@@ -24,27 +24,14 @@ for dimension, units in {
             UNITS[name] = dimension, Decimal(factor), symbol
 
 
-_CARDINALS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
-_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
-_NUMBERS = {word: i for i, word in enumerate(_CARDINALS)}
-for i, tens in enumerate(_TENS, 2):
-    _NUMBERS[tens] = i * 10
-    for j, digit in enumerate(_CARDINALS[1:10], 1):
-        _NUMBERS[tens + " " + digit] = i * 10 + j
-
-
 def convert(text):
     match = re.fullmatch(
         r"(?:(?:please|convert|estimate|what is|what's|how much is|calculate)\s+)*"
-        r"(-?\d{1,12}(?:\.\d{1,8})?|[a-z]+(?:[ -][a-z]+)?\b)\s*([a-z]+)\s+(?:to|in|into)\s+([a-z]+)",
-        text.lower().strip(" ?!."))
+        r"(-?\d{1,12}(?:\.\d{1,8})?)\s*([a-z]+)\s+(?:to|in|into)\s+([a-z]+)",
+        numeric_words(text.lower().strip(" ?!.")))
     if not match:
         return None
     value = match[1]
-    if value[0].isalpha():
-        value = _NUMBERS.get(value.replace("-", " "))
-        if value is None:
-            return None
 
     def unit(name):
         return UNITS.get(name, UNITS.get(name.removesuffix("s")))
